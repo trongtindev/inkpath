@@ -105,6 +105,40 @@ is the pattern for other future app-wide state: a Zustand store colocated
 under `src/lib/<domain>/` with a plain-object settings type plus store
 actions, rather than React context.
 
+### App settings/prefs and boot
+
+App-wide preferences (distinct from per-domain stores like machine settings)
+live in [`src/lib/settings/`](src/lib/settings/): `types.ts` defines the
+`AppSettings` shape, `store.ts` is a Zustand store exposing `boot()`,
+`useAppSettings()`, `useBootStatus()`, and `setAppSettings()`. Other features
+that need a globally-persisted preference add a field to `AppSettings` (with
+a default) rather than inventing a new persistence mechanism.
+
+On the Tauri desktop build, settings are resolved and persisted in Rust
+([`src-tauri/src/settings.rs`](src-tauri/src/settings.rs)) as
+`<app config dir>/settings.json`, not in localStorage. The schema is
+versioned (`schema_version` / `CURRENT_SCHEMA_VERSION`): `migrate_value`
+walks a raw JSON value forward version-by-version before it's deserialized,
+and anything that still fails to parse (corrupt file, wrong types, a
+version with no migration path) falls back to `AppSettings::default()`
+rather than failing boot. Add a new migration arm there — not a rename in
+place — when a future field change needs more than `#[serde(default)]` to
+resolve safely from an older file. In the browser build (no Rust runtime),
+`resolveWebSettings` in `store.ts` is the equivalent fallback-to-defaults
+step against localStorage; it's intentionally simpler (no multi-version
+migration) since only one schema version exists so far.
+
+On startup, [`BootGate`](src/components/layout/BootGate.tsx) (wrapped
+around the main content in `App.tsx`, inside `AppShell` so the titlebar/menu
+stay usable while booting) calls the store's `boot()`, which on Tauri
+invokes the Rust `boot` command (migrates + normalizes the on-disk file)
+followed by `get_settings`, and on web reads/normalizes localStorage.
+`BootGate` renders a loading spinner until settings resolve, then renders
+its children. New Tauri settings commands go through
+`tauri::generate_handler!` in [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs);
+they don't need capability entries in `default.json` since that ACL only
+gates plugin-provided commands, not app-defined ones.
+
 ### GCode generation
 
 `src/lib/gcode/` is the intended home for GCode generation logic; currently

@@ -1,0 +1,164 @@
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use tauri::{AppHandle, Manager};
+
+/// Current on-disk schema version. Bump this and add a migration arm in
+/// `migrate_value` whenever `AppSettings` changes shape in a way older
+/// files can't just be defaulted into (renamed/removed/restructured
+/// fields). Purely additive fields don't need a bump - `#[serde(default)]`
+/// on the struct already resolves those.
+const CURRENT_SCHEMA_VERSION: u32 = 1;
+
+const SETTINGS_FILE_NAME: &str = "settings.json";
+
+/// App-wide preferences, persisted to disk and shared across features.
+/// Other features add their own preference sections here as fields (each
+/// should have a sensible `Default` so older settings files on disk
+/// resolve cleanly instead of failing to parse).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AppSettings {
+    pub schema_version: u32,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            schema_version: CURRENT_SCHEMA_VERSION,
+        }
+    }
+}
+
+fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|e| format!("failed to resolve app config dir: {e}"))?;
+    Ok(dir.join(SETTINGS_FILE_NAME))
+}
+
+/// Walks a raw JSON settings value forward from whatever version it was
+/// written at up to `CURRENT_SCHEMA_VERSION`, one step at a time. Each match
+/// arm below should transform the value from that version to the next and
+/// return the version it produced; add new arms for future schema changes
+/// rather than editing old ones, so the migration history stays intact.
+fn migrate_value(mut value: Value) -> Value {
+    let mut version = value
+        .get("schemaVersion")
+        .and_then(Value::as_u64)
+        .unwrap_or(0) as u32;
+
+    while version < CURRENT_SCHEMA_VERSION {
+        version = match version {
+            // 1 => { ...migrate `value` from v1 to v2 in place...; 2 }
+            _ => {
+                // Unknown or pre-versioning file: nothing we can safely
+                // migrate field-by-field, so stop here and let the
+                // `#[serde(default)]` resolve step below fill in the rest.
+                CURRENT_SCHEMA_VERSION
+            }
+        };
+    }
+
+    if let Value::Object(map) = &mut value {
+        map.insert("schemaVersion".into(), Value::from(CURRENT_SCHEMA_VERSION));
+    }
+
+    value
+}
+
+/// Parses raw settings bytes into `AppSettings`, migrating older schema
+/// versions and falling back to defaults for anything that still can't be
+/// understood (corrupt file, unexpected types, hand-edited garbage). A
+/// preferences file we can't parse should never block boot.
+fn resolve_settings(raw: &str) -> AppSettings {
+    let Ok(value) = serde_json::from_str::<Value>(raw) else {
+        return AppSettings::default();
+    };
+
+    serde_json::from_value(migrate_value(value)).unwrap_or_default()
+}
+
+fn read_settings_from_disk(app: &AppHandle) -> Result<AppSettings, String> {
+    let path = settings_path(app)?;
+
+    if !path.exists() {
+        return Ok(AppSettings::default());
+    }
+
+    let raw = std::fs::read_to_string(&path).map_err(|e| format!("failed to read settings file: {e}"))?;
+    Ok(resolve_settings(&raw))
+}
+
+fn write_settings_to_disk(app: &AppHandle, settings: &AppSettings) -> Result<(), String> {
+    let path = settings_path(app)?;
+
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("failed to create settings dir: {e}"))?;
+    }
+
+    let raw = serde_json::to_string_pretty(settings)
+        .map_err(|e| format!("failed to serialize settings: {e}"))?;
+    std::fs::write(&path, raw).map_err(|e| format!("failed to write settings file: {e}"))
+}
+
+/// Runs once at app startup, before the frontend loads any preferences:
+/// resolves (and migrates, if needed) whatever settings file is on disk and
+/// writes the normalized result back, so every later read/write during this
+/// session is already on the current schema.
+#[tauri::command]
+pub fn boot(app: AppHandle) -> Result<(), String> {
+    let settings = read_settings_from_disk(&app)?;
+    write_settings_to_disk(&app, &settings)
+}
+
+/// Returns the resolved app settings. Call after `boot` on startup, or any
+/// time a feature needs the current preferences.
+#[tauri::command]
+pub fn get_settings(app: AppHandle) -> Result<AppSettings, String> {
+    read_settings_from_disk(&app)
+}
+
+/// Persists updated settings to disk. Callers should send the full
+/// `AppSettings` object (as returned by `get_settings`) with their changes
+/// applied, not a partial patch.
+#[tauri::command]
+pub fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, String> {
+    write_settings_to_disk(&app, &settings)?;
+    Ok(settings)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_missing_file_to_defaults() {
+        let settings = resolve_settings("{}");
+        assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn falls_back_to_defaults_on_corrupt_json() {
+        let settings = resolve_settings("not json");
+        assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn falls_back_to_defaults_on_wrong_types() {
+        let settings = resolve_settings(r#"{"schemaVersion": "not-a-number"}"#);
+        assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn preserves_current_version_round_trip() {
+        let raw = serde_json::to_string(&AppSettings {
+            schema_version: CURRENT_SCHEMA_VERSION,
+        })
+        .unwrap();
+        let settings = resolve_settings(&raw);
+        assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);
+    }
+}

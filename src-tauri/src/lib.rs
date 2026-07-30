@@ -1,5 +1,7 @@
 use tauri::Manager;
 
+mod settings;
+
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -10,7 +12,12 @@ fn greet(name: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            settings::boot,
+            settings::get_settings,
+            settings::save_settings,
+        ])
         .setup(|app| {
             let window = app
                 .get_webview_window("main")
