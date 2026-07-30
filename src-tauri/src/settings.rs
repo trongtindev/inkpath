@@ -180,5 +180,6 @@ mod tests {
         assert_eq!(settings.machine.origin_corner, crate::machine::OriginCorner::BackLeft);
         assert_eq!(settings.machine.origin_offset_x_mm, 0.0);
         assert_eq!(settings.machine.origin_offset_y_mm, 0.0);
+        assert_eq!(settings.machine.firmware, crate::machine::Firmware::Grbl);
     }
 }

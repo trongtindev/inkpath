@@ -18,13 +18,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { setMachineSettings, useMachineSettings, useMachineSettingsUiStore } from "@/lib/machine/store";
-import type { OriginCorner } from "@/lib/machine/types";
+import type { Firmware, OriginCorner } from "@/lib/machine/types";
 
 const ORIGIN_CORNER_OPTIONS: { value: OriginCorner; label: string }[] = [
   { value: "back-left", label: "Back-left" },
   { value: "back-right", label: "Back-right" },
   { value: "front-left", label: "Front-left" },
   { value: "front-right", label: "Front-right" },
+];
+
+const FIRMWARE_OPTIONS: { value: Firmware; label: string }[] = [
+  { value: "grbl", label: "Grbl" },
+  { value: "klipper", label: "Klipper" },
+  { value: "marlin", label: "Marlin" },
+  { value: "custom", label: "Custom" },
 ];
 
 export function MachineSettingsDialog() {
@@ -37,6 +44,7 @@ export function MachineSettingsDialog() {
   const [originCorner, setOriginCorner] = useState<OriginCorner>(settings.originCorner);
   const [originOffsetXMm, setOriginOffsetXMm] = useState(settings.originOffsetXMm);
   const [originOffsetYMm, setOriginOffsetYMm] = useState(settings.originOffsetYMm);
+  const [firmware, setFirmware] = useState<Firmware>(settings.firmware);
 
   useEffect(() => {
     if (isOpen) {
@@ -45,6 +53,7 @@ export function MachineSettingsDialog() {
       setOriginCorner(settings.originCorner);
       setOriginOffsetXMm(settings.originOffsetXMm);
       setOriginOffsetYMm(settings.originOffsetYMm);
+      setFirmware(settings.firmware);
     }
   }, [
     isOpen,
@@ -53,11 +62,12 @@ export function MachineSettingsDialog() {
     settings.originCorner,
     settings.originOffsetXMm,
     settings.originOffsetYMm,
+    settings.firmware,
   ]);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setMachineSettings({ bedWidthMm, bedHeightMm, originCorner, originOffsetXMm, originOffsetYMm });
+    setMachineSettings({ bedWidthMm, bedHeightMm, originCorner, originOffsetXMm, originOffsetYMm, firmware });
     closeDialog();
   }
 
@@ -128,6 +138,21 @@ export function MachineSettingsDialog() {
               each axis. Use a negative value (or one past the bed edge) if the plotter's zero
               sits outside the bed within a larger travel area.
             </p>
+            <div className="col-span-2 grid gap-2">
+              <Label htmlFor="firmware">Firmware</Label>
+              <Select value={firmware} onValueChange={(value) => setFirmware(value as Firmware)}>
+                <SelectTrigger id="firmware" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FIRMWARE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button type="submit">Save</Button>

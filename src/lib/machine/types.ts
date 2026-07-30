@@ -1,5 +1,12 @@
 export type OriginCorner = "back-left" | "back-right" | "front-left" | "front-right";
 
+/**
+ * Which GCode dialect the plotter's controller speaks. Each variant has a
+ * corresponding profile class in `src/lib/gcode/firmware/` that future
+ * GCode generation dispatches to for firmware-specific overrides.
+ */
+export type Firmware = "grbl" | "klipper" | "marlin" | "custom";
+
 export interface MachineSettings {
   bedWidthMm: number;
   bedHeightMm: number;
@@ -13,6 +20,7 @@ export interface MachineSettings {
    */
   originOffsetXMm: number;
   originOffsetYMm: number;
+  firmware: Firmware;
 }
 
 /** Mirrors the Rust default in `src-tauri/src/machine.rs`. */
@@ -22,4 +30,5 @@ export const DEFAULT_MACHINE_SETTINGS: MachineSettings = {
   originCorner: "back-left",
   originOffsetXMm: 0,
   originOffsetYMm: 0,
+  firmware: "grbl",
 };

@@ -175,9 +175,10 @@ gates plugin-provided commands, not app-defined ones.
 
 ### Machine settings
 
-Machine config (bed width/height in mm, origin corner, and an origin offset
-in mm; default origin is back-left with zero offset) is backend state: the
-`MachineSettings`/`OriginCorner` types live
+Machine config (bed width/height in mm, origin corner, an origin offset in
+mm, and firmware; default origin is back-left with zero offset, default
+firmware is Grbl) is backend state: the
+`MachineSettings`/`OriginCorner`/`Firmware` types live
 in [`src-tauri/src/machine.rs`](src-tauri/src/machine.rs) and are embedded as
 the `machine` field on `AppSettings`, persisted and migrated by the settings
 engine above. [`src/lib/machine/store.ts`](src/lib/machine/store.ts) is a
@@ -201,8 +202,20 @@ one used to be.
 
 ### GCode generation
 
-`src/lib/gcode/` is the intended home for GCode generation logic; currently
-empty (just a `.gitkeep`) — this is scaffolded but not yet implemented.
+`src/lib/gcode/` is the intended home for GCode generation logic; the
+generation logic itself isn't implemented yet. What does exist is the
+firmware dialect extension point, in
+[`src/lib/gcode/firmware/`](src/lib/gcode/firmware/):
+[`FirmwareProfile`](src/lib/gcode/firmware/FirmwareProfile.ts) is an
+abstract base class, one subclass per `Firmware` value (`GrblProfile`,
+`KlipperProfile`, `MarlinProfile`, `CustomProfile`) - each currently just
+identifies itself via a `firmware` field, with no behavior yet.
+`getFirmwareProfile(firmware)` in
+[`src/lib/gcode/firmware/index.ts`](src/lib/gcode/firmware/index.ts) is the
+factory that resolves `MachineSettings.firmware` to its profile instance.
+When GCode generation is implemented, firmware-specific differences (e.g.
+command dialect quirks between Grbl/Klipper/Marlin) should become overridden
+methods on these subclasses rather than branching on `firmware` inline.
 
 ### UI components
 
