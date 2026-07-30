@@ -26,6 +26,13 @@ pub struct MachineSettings {
     pub bed_width_mm: f64,
     pub bed_height_mm: f64,
     pub origin_corner: OriginCorner,
+    /// Offset in mm from `origin_corner`, measured inward along each axis,
+    /// to the plotter's actual physical zero (GCode 0,0). Lets the origin
+    /// sit away from the bed corner - including outside the bed rect
+    /// entirely (negative or beyond bed size) - for machines whose travel
+    /// area is larger than the bed.
+    pub origin_offset_x_mm: f64,
+    pub origin_offset_y_mm: f64,
 }
 
 impl Default for MachineSettings {
@@ -34,6 +41,8 @@ impl Default for MachineSettings {
             bed_width_mm: 300.0,
             bed_height_mm: 300.0,
             origin_corner: OriginCorner::default(),
+            origin_offset_x_mm: 0.0,
+            origin_offset_y_mm: 0.0,
         }
     }
 }

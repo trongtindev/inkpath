@@ -175,8 +175,9 @@ gates plugin-provided commands, not app-defined ones.
 
 ### Machine settings
 
-Machine config (bed width/height in mm, origin corner; default origin is
-back-left) is backend state: the `MachineSettings`/`OriginCorner` types live
+Machine config (bed width/height in mm, origin corner, and an origin offset
+in mm; default origin is back-left with zero offset) is backend state: the
+`MachineSettings`/`OriginCorner` types live
 in [`src-tauri/src/machine.rs`](src-tauri/src/machine.rs) and are embedded as
 the `machine` field on `AppSettings`, persisted and migrated by the settings
 engine above. [`src/lib/machine/store.ts`](src/lib/machine/store.ts) is a
@@ -188,7 +189,12 @@ open/closed state
 ([`MachineSettingsDialog`](src/components/editor/MachineSettingsDialog.tsx)).
 Types are mirrored by hand between [`src/lib/machine/types.ts`](src/lib/machine/types.ts)
 and `machine.rs` (camelCase JSON on the wire via `#[serde(rename_all)]`);
-keep the two in sync when either changes. This backend-owns-state /
+keep the two in sync when either changes. `originOffsetXMm`/`originOffsetYMm`
+are measured in mm from `originCorner`, inward along each axis, to the
+plotter's actual physical zero — for machines whose travel area is larger
+than the bed, this lets the origin sit away from (including outside) the bed
+rect; both `EditorCanvas` and `Ruler` account for the offset when placing
+the origin marker and tick labels. This backend-owns-state /
 frontend-owns-UI split is the pattern for future domain state — see "State
 ownership" above — not a per-domain Zustand+localStorage store like this
 one used to be.

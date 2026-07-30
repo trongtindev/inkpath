@@ -7,7 +7,7 @@ import { Ruler } from "./Ruler";
 const RULER_THICKNESS = 24;
 
 export function EditorCanvas() {
-  const { bedWidthMm, bedHeightMm, originCorner } = useMachineSettings();
+  const { bedWidthMm, bedHeightMm, originCorner, originOffsetXMm, originOffsetYMm } = useMachineSettings();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [wrapperSize, setWrapperSize] = useState({ width: 0, height: 0 });
 
@@ -36,8 +36,8 @@ export function EditorCanvas() {
     viewportHeight: canvasHeight,
   });
 
-  const originX = originCorner.includes("right") ? bedWidthMm : 0;
-  const originY = originCorner.includes("front") ? bedHeightMm : 0;
+  const originX = originCorner.includes("right") ? bedWidthMm - originOffsetXMm : originOffsetXMm;
+  const originY = originCorner.includes("front") ? bedHeightMm - originOffsetYMm : originOffsetYMm;
   const originMarkerRadius = 4 / transform.k;
 
   return (
@@ -53,6 +53,7 @@ export function EditorCanvas() {
         thickness={RULER_THICKNESS}
         bedSizeMm={bedWidthMm}
         originCorner={originCorner}
+        originOffsetMm={originOffsetXMm}
       />
       <Ruler
         orientation="vertical"
@@ -61,6 +62,7 @@ export function EditorCanvas() {
         thickness={RULER_THICKNESS}
         bedSizeMm={bedHeightMm}
         originCorner={originCorner}
+        originOffsetMm={originOffsetYMm}
       />
       <div className="relative overflow-hidden bg-background">
         <svg ref={svgRef} width="100%" height="100%" className="touch-none">

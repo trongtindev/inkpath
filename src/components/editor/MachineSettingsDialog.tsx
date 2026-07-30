@@ -35,18 +35,29 @@ export function MachineSettingsDialog() {
   const [bedWidthMm, setBedWidthMm] = useState(settings.bedWidthMm);
   const [bedHeightMm, setBedHeightMm] = useState(settings.bedHeightMm);
   const [originCorner, setOriginCorner] = useState<OriginCorner>(settings.originCorner);
+  const [originOffsetXMm, setOriginOffsetXMm] = useState(settings.originOffsetXMm);
+  const [originOffsetYMm, setOriginOffsetYMm] = useState(settings.originOffsetYMm);
 
   useEffect(() => {
     if (isOpen) {
       setBedWidthMm(settings.bedWidthMm);
       setBedHeightMm(settings.bedHeightMm);
       setOriginCorner(settings.originCorner);
+      setOriginOffsetXMm(settings.originOffsetXMm);
+      setOriginOffsetYMm(settings.originOffsetYMm);
     }
-  }, [isOpen, settings.bedWidthMm, settings.bedHeightMm, settings.originCorner]);
+  }, [
+    isOpen,
+    settings.bedWidthMm,
+    settings.bedHeightMm,
+    settings.originCorner,
+    settings.originOffsetXMm,
+    settings.originOffsetYMm,
+  ]);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setMachineSettings({ bedWidthMm, bedHeightMm, originCorner });
+    setMachineSettings({ bedWidthMm, bedHeightMm, originCorner, originOffsetXMm, originOffsetYMm });
     closeDialog();
   }
 
@@ -94,6 +105,29 @@ export function MachineSettingsDialog() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="grid gap-2">
+              <Label htmlFor="origin-offset-x">Origin offset X (mm)</Label>
+              <Input
+                id="origin-offset-x"
+                type="number"
+                value={originOffsetXMm}
+                onChange={(event) => setOriginOffsetXMm(Number(event.target.value))}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="origin-offset-y">Origin offset Y (mm)</Label>
+              <Input
+                id="origin-offset-y"
+                type="number"
+                value={originOffsetYMm}
+                onChange={(event) => setOriginOffsetYMm(Number(event.target.value))}
+              />
+            </div>
+            <p className="col-span-2 text-sm text-muted-foreground">
+              Distance from the origin corner to the plotter's actual zero position, inward along
+              each axis. Use a negative value (or one past the bed edge) if the plotter's zero
+              sits outside the bed within a larger travel area.
+            </p>
           </div>
           <DialogFooter>
             <Button type="submit">Save</Button>

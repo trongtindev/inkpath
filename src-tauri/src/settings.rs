@@ -178,5 +178,7 @@ mod tests {
         assert_eq!(settings.machine.bed_width_mm, 300.0);
         assert_eq!(settings.machine.bed_height_mm, 300.0);
         assert_eq!(settings.machine.origin_corner, crate::machine::OriginCorner::BackLeft);
+        assert_eq!(settings.machine.origin_offset_x_mm, 0.0);
+        assert_eq!(settings.machine.origin_offset_y_mm, 0.0);
     }
 }

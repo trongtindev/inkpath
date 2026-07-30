@@ -9,9 +9,18 @@ interface RulerProps {
   thickness: number;
   bedSizeMm: number;
   originCorner: OriginCorner;
+  originOffsetMm: number;
 }
 
-export function Ruler({ orientation, transform, length, thickness, bedSizeMm, originCorner }: RulerProps) {
+export function Ruler({
+  orientation,
+  transform,
+  length,
+  thickness,
+  bedSizeMm,
+  originCorner,
+  originOffsetMm,
+}: RulerProps) {
   if (length <= 0) return null;
 
   const offset = orientation === "horizontal" ? transform.x : transform.y;
@@ -36,7 +45,7 @@ export function Ruler({ orientation, transform, length, thickness, bedSizeMm, or
     >
       {ticks.map((tick) => {
         const pos = tick * transform.k + offset;
-        const label = Number((flip ? bedSizeMm - tick : tick).toFixed(4));
+        const label = Number((flip ? bedSizeMm - tick - originOffsetMm : tick - originOffsetMm).toFixed(4));
         return orientation === "horizontal" ? (
           <g key={tick}>
             <line x1={pos} y1={thickness} x2={pos} y2={thickness - 8} stroke="currentColor" strokeWidth={1} />
