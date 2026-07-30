@@ -67,6 +67,34 @@ domain store split along this line. When adding a new feature, default to
 putting its logic and canonical state in Rust; reach for frontend-only
 state only for things that are inherently ephemeral/UI-local.
 
+### Action pipeline: features own their own actions
+
+Nothing that triggers a feature's behavior - a menubar item today, a
+toolbar button, keyboard shortcut, another feature, or any future caller -
+imports that feature's store or calls its logic directly. That's what
+would spread ownership of "what should this action do" across whichever
+caller happens to trigger it, for every feature as the app grows, not just
+the UI layer. Instead there's a small pipeline in
+[`src/lib/actions/`](src/lib/actions/): `types.ts` declares the catalog of
+`ActionId`s, `registry.ts` exposes `registerAction(id, handler)` and
+`runAction(id)`. Every feature - present and future - registers its own
+handler for its own action id(s) in a co-located `actions.ts` (e.g.
+[`src/lib/machine/actions.ts`](src/lib/machine/actions.ts) registers
+`"machine.openSettings"` against
+[`useMachineSettingsUiStore`](src/lib/machine/store.ts)), so the feature -
+never the caller - owns what its action does.
+[`bootstrap.ts`](src/lib/actions/bootstrap.ts) is the single place that
+imports every feature's `actions.ts` for its registration side effect, and
+is itself imported once in `main.tsx` before the app renders.
+[`AppMenubar`](src/components/layout/AppMenubar.tsx) only calls
+`runAction("machine.openSettings")` - it doesn't import or know what
+handles it, and any other caller (a new toolbar, a keyboard shortcut, one
+feature invoking another) should follow the same shape. When adding a new
+feature action: add its id to `ActionId`, register a handler in that
+feature's own `actions.ts`, add the import to `bootstrap.ts`, and reference
+it by id from wherever it's triggered rather than importing the feature's
+store or module into the caller.
+
 ### Web/desktop duality
 
 The entire app is one React codebase. Whether native features are available
