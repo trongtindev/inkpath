@@ -1,9 +1,11 @@
 import { create } from "zustand";
 import { isTauri } from "@/lib/platform";
+import { DEFAULT_MACHINE_SETTINGS } from "@/lib/machine/types";
 import type { AppSettings } from "./types";
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   schemaVersion: 1,
+  machine: DEFAULT_MACHINE_SETTINGS,
 };
 
 const WEB_STORAGE_KEY = "inkpath-app-settings";
@@ -26,7 +28,12 @@ interface AppSettingsState {
  */
 function resolveWebSettings(raw: unknown): AppSettings {
   if (typeof raw !== "object" || raw === null) return { ...DEFAULT_APP_SETTINGS };
-  return { ...DEFAULT_APP_SETTINGS, ...raw };
+  const partial = raw as Partial<AppSettings>;
+  return {
+    ...DEFAULT_APP_SETTINGS,
+    ...partial,
+    machine: { ...DEFAULT_MACHINE_SETTINGS, ...partial.machine },
+  };
 }
 
 async function loadSettings(): Promise<AppSettings> {

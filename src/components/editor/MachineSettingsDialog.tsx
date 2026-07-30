@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { setMachineSettings, useMachineSettingsStore } from "@/lib/machine/store";
+import { setMachineSettings, useMachineSettings, useMachineSettingsUiStore } from "@/lib/machine/store";
 import type { OriginCorner } from "@/lib/machine/types";
 
 const ORIGIN_CORNER_OPTIONS: { value: OriginCorner; label: string }[] = [
@@ -28,9 +28,9 @@ const ORIGIN_CORNER_OPTIONS: { value: OriginCorner; label: string }[] = [
 ];
 
 export function MachineSettingsDialog() {
-  const isOpen = useMachineSettingsStore((state) => state.isSettingsDialogOpen);
-  const closeDialog = useMachineSettingsStore((state) => state.closeSettingsDialog);
-  const settings = useMachineSettingsStore((state) => state.settings);
+  const isOpen = useMachineSettingsUiStore((state) => state.isSettingsDialogOpen);
+  const closeDialog = useMachineSettingsUiStore((state) => state.closeSettingsDialog);
+  const settings = useMachineSettings();
 
   const [bedWidthMm, setBedWidthMm] = useState(settings.bedWidthMm);
   const [bedHeightMm, setBedHeightMm] = useState(settings.bedHeightMm);

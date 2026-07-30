@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
+use crate::machine::MachineSettings;
+
 /// Current on-disk schema version. Bump this and add a migration arm in
 /// `migrate_value` whenever `AppSettings` changes shape in a way older
 /// files can't just be defaulted into (renamed/removed/restructured
@@ -21,12 +23,14 @@ const SETTINGS_FILE_NAME: &str = "settings.json";
 #[serde(default, rename_all = "camelCase")]
 pub struct AppSettings {
     pub schema_version: u32,
+    pub machine: MachineSettings,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             schema_version: CURRENT_SCHEMA_VERSION,
+            machine: MachineSettings::default(),
         }
     }
 }
@@ -154,11 +158,25 @@ mod tests {
 
     #[test]
     fn preserves_current_version_round_trip() {
-        let raw = serde_json::to_string(&AppSettings {
-            schema_version: CURRENT_SCHEMA_VERSION,
-        })
-        .unwrap();
+        let raw = serde_json::to_string(&AppSettings::default()).unwrap();
         let settings = resolve_settings(&raw);
         assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn defaults_machine_origin_to_back_left() {
+        let settings = resolve_settings("{}");
+        assert_eq!(settings.machine.origin_corner, crate::machine::OriginCorner::BackLeft);
+    }
+
+    #[test]
+    fn fills_in_machine_settings_missing_from_an_older_file() {
+        // A file written before `machine` existed on `AppSettings` - additive
+        // fields like this resolve via `#[serde(default)]`, no migration
+        // arm needed.
+        let settings = resolve_settings(r#"{"schemaVersion": 1}"#);
+        assert_eq!(settings.machine.bed_width_mm, 300.0);
+        assert_eq!(settings.machine.bed_height_mm, 300.0);
+        assert_eq!(settings.machine.origin_corner, crate::machine::OriginCorner::BackLeft);
     }
 }

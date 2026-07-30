@@ -51,6 +51,22 @@ the code.
 
 ## Architecture
 
+### State ownership: backend holds the app, frontend holds the UI
+
+The frontend only keeps state that is genuinely its own and never needs to
+persist or be reasoned about outside a single render tree: dialog
+open/closed, in-progress form drafts, zoom/pan transform, canvas layout
+measurements. Everything else — app-wide settings/prefs, and any future
+domain state a feature needs to persist or share — is owned and resolved on
+the backend (Rust) and the frontend only ever holds a read-through copy of
+it, written back through the sync layer in
+[`src/lib/settings/store.ts`](src/lib/settings/store.ts) rather than
+reimplementing its own persistence. See "App settings/prefs and boot" below
+for the mechanism, and "Machine settings" for a worked example of a
+domain store split along this line. When adding a new feature, default to
+putting its logic and canonical state in Rust; reach for frontend-only
+state only for things that are inherently ephemeral/UI-local.
+
 ### Web/desktop duality
 
 The entire app is one React codebase. Whether native features are available
@@ -92,31 +108,21 @@ logic. Bed size and origin corner come from machine settings (below); origin
 corner determines which corner of the SVG rect the origin marker is drawn
 at.
 
-### Machine settings
-
-Global, persisted machine config (bed width/height in mm, origin corner)
-lives in a Zustand store: [`src/lib/machine/store.ts`](src/lib/machine/store.ts),
-typed in [`src/lib/machine/types.ts`](src/lib/machine/types.ts), persisted to
-localStorage under the key `inkpath-machine-settings`. The store also owns
-UI state for its own settings dialog
-([`MachineSettingsDialog`](src/components/editor/MachineSettingsDialog.tsx))
-via `isSettingsDialogOpen`/`openSettingsDialog`/`closeSettingsDialog`. This
-is the pattern for other future app-wide state: a Zustand store colocated
-under `src/lib/<domain>/` with a plain-object settings type plus store
-actions, rather than React context.
-
 ### App settings/prefs and boot
 
-App-wide preferences (distinct from per-domain stores like machine settings)
-live in [`src/lib/settings/`](src/lib/settings/): `types.ts` defines the
-`AppSettings` shape, `store.ts` is a Zustand store exposing `boot()`,
-`useAppSettings()`, `useBootStatus()`, and `setAppSettings()`. Other features
-that need a globally-persisted preference add a field to `AppSettings` (with
-a default) rather than inventing a new persistence mechanism.
+App-wide preferences live in [`src/lib/settings/`](src/lib/settings/):
+`types.ts` defines the `AppSettings` shape, `store.ts` is a Zustand store
+exposing `boot()`, `useAppSettings()`, `useBootStatus()`, and
+`setAppSettings()`. This is the sync layer through which all persisted,
+cross-feature state flows — see "State ownership" above. A feature that
+needs a globally-persisted setting adds a field to `AppSettings` (with a
+default) and a matching field on the Rust struct, rather than inventing a
+new persistence mechanism or reaching for localStorage directly.
 
 On the Tauri desktop build, settings are resolved and persisted in Rust
 ([`src-tauri/src/settings.rs`](src-tauri/src/settings.rs)) as
-`<app config dir>/settings.json`, not in localStorage. The schema is
+`<app config dir>/settings.json`, not in localStorage — Rust is the source
+of truth here, not a cache in front of frontend state. The schema is
 versioned (`schema_version` / `CURRENT_SCHEMA_VERSION`): `migrate_value`
 walks a raw JSON value forward version-by-version before it's deserialized,
 and anything that still fails to parse (corrupt file, wrong types, a
@@ -138,6 +144,26 @@ its children. New Tauri settings commands go through
 `tauri::generate_handler!` in [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs);
 they don't need capability entries in `default.json` since that ACL only
 gates plugin-provided commands, not app-defined ones.
+
+### Machine settings
+
+Machine config (bed width/height in mm, origin corner; default origin is
+back-left) is backend state: the `MachineSettings`/`OriginCorner` types live
+in [`src-tauri/src/machine.rs`](src-tauri/src/machine.rs) and are embedded as
+the `machine` field on `AppSettings`, persisted and migrated by the settings
+engine above. [`src/lib/machine/store.ts`](src/lib/machine/store.ts) is a
+thin read/write view over that — `useMachineSettings()` reads
+`AppSettings.machine` from the settings store, `setMachineSettings()` writes
+it back through `setAppSettings()` — plus a separate, non-persisted Zustand
+store (`useMachineSettingsUiStore`) that owns only the settings dialog's
+open/closed state
+([`MachineSettingsDialog`](src/components/editor/MachineSettingsDialog.tsx)).
+Types are mirrored by hand between [`src/lib/machine/types.ts`](src/lib/machine/types.ts)
+and `machine.rs` (camelCase JSON on the wire via `#[serde(rename_all)]`);
+keep the two in sync when either changes. This backend-owns-state /
+frontend-owns-UI split is the pattern for future domain state — see "State
+ownership" above — not a per-domain Zustand+localStorage store like this
+one used to be.
 
 ### GCode generation
 

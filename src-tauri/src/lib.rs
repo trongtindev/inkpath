@@ -1,5 +1,6 @@
 use tauri::Manager;
 
+mod machine;
 mod settings;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/

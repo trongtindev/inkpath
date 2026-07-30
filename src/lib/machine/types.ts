@@ -5,3 +5,10 @@ export interface MachineSettings {
   bedHeightMm: number;
   originCorner: OriginCorner;
 }
+
+/** Mirrors the Rust default in `src-tauri/src/machine.rs`. */
+export const DEFAULT_MACHINE_SETTINGS: MachineSettings = {
+  bedWidthMm: 300,
+  bedHeightMm: 300,
+  originCorner: "back-left",
+};

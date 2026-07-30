@@ -7,10 +7,10 @@ import {
   MenubarShortcut,
   MenubarTrigger,
 } from "@/components/ui/menubar";
-import { useMachineSettingsStore } from "@/lib/machine/store";
+import { useMachineSettingsUiStore } from "@/lib/machine/store";
 
 export function AppMenubar() {
-  const openMachineSettings = useMachineSettingsStore((state) => state.openSettingsDialog);
+  const openMachineSettings = useMachineSettingsUiStore((state) => state.openSettingsDialog);
 
   return (
     <Menubar className="rounded-none border-x-0 border-t-0">
