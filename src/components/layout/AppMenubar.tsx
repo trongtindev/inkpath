@@ -7,8 +7,11 @@ import {
   MenubarShortcut,
   MenubarTrigger,
 } from "@/components/ui/menubar";
+import { useMachineSettingsStore } from "@/lib/machine/store";
 
 export function AppMenubar() {
+  const openMachineSettings = useMachineSettingsStore((state) => state.openSettingsDialog);
+
   return (
     <Menubar className="rounded-none border-x-0 border-t-0">
       <MenubarMenu>
@@ -31,7 +34,7 @@ export function AppMenubar() {
       <MenubarMenu>
         <MenubarTrigger>Machine</MenubarTrigger>
         <MenubarContent>
-          <MenubarItem>Machine settings</MenubarItem>
+          <MenubarItem onSelect={openMachineSettings}>Machine settings</MenubarItem>
           <MenubarSeparator />
           <MenubarItem>Connect plotter</MenubarItem>
         </MenubarContent>
