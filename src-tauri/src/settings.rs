@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use crate::error::{AppError, ErrorCode};
 use crate::editor::EditorPreferences;
 use crate::machine::MachineSettings;
+use crate::page::PageSetup;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
@@ -72,6 +73,7 @@ pub struct AppSettings {
     pub schema_version: u32,
     pub machine: MachineSettings,
     pub editor: EditorPreferences,
+    pub page_setup: PageSetup,
 }
 
 impl Default for AppSettings {
@@ -80,6 +82,7 @@ impl Default for AppSettings {
             schema_version: CURRENT_SCHEMA_VERSION,
             machine: MachineSettings::default(),
             editor: EditorPreferences::default(),
+            page_setup: PageSetup::default(),
         }
     }
 }

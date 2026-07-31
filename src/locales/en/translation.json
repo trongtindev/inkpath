@@ -159,10 +159,26 @@
   "pageSetup": {
     "dialog": {
       "title": "Page Setup",
-      "description": "Configure the editor canvas and reference overlays.",
+      "description": "Configure the page size and reference overlays.",
       "tabs": {
+        "page": "Page",
         "overlay": "Overlay"
       }
+    },
+    "size": {
+      "label": "Page size",
+      "a0": "A0",
+      "a1": "A1",
+      "a2": "A2",
+      "a3": "A3",
+      "a4": "A4",
+      "a5": "A5",
+      "a6": "A6",
+      "custom": "Custom"
+    },
+    "custom": {
+      "width": "Width (mm)",
+      "height": "Height (mm)"
     },
     "overlay": {
       "addImage": "Add image",

@@ -8,6 +8,7 @@ mod error;
 mod gcode;
 mod machine;
 mod overlay;
+mod page;
 mod settings;
 
 fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
@@ -34,6 +35,7 @@ pub fn run() {
             settings::save_settings,
             settings::settings_error_codes,
             machine::machine_options,
+            page::page_options,
             document::document_error_codes,
             document::list_objects,
             document::add_text_object,

@@ -625,3 +625,20 @@ hand-editing where possible) and put app-specific composition in
 `./src/*` is configured in both `vite.config.ts` and `tsconfig.json` and
 must be kept in sync if changed. Icons are `lucide-react`; theming goes
 through `next-themes`; toasts through `sonner`.
+
+### Extract tab content, big conditional blocks, and loop items into their own components
+
+A dialog or panel that uses `<Tabs>` does not inline its `TabsContent`
+bodies — each tab's content is its own component in a co-located
+subdirectory (e.g. `src/components/editor/page-setup/PageTab.tsx`,
+`OverlayTab.tsx`), and the dialog file is just the shell that wires
+`<Tabs>`/`<TabsList>`/`<TabsContent>` to those components. The same
+applies to any big conditional block (an `if/else` whose branches are
+more than a few lines of JSX) and to repeated items inside a `.map()`
+loop — the branch body or the loop item is its own component, not
+inlined JSX. A component that has grown to inline more than one such
+block has mixed too many concerns and needs to be split. The parent
+passes data as props; the child owns its own hooks and handlers. This
+keeps the shell readable, makes each concern independently testable,
+and stops the parent from re-rendering when only one child's state
+changes.

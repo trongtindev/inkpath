@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMachineSettings } from "@/lib/machine/store";
+import { usePageSetup } from "@/lib/page/store";
+import { usePageOptions } from "@/lib/page/options";
 import { useZoomPan } from "@/hooks/use-zoom-pan";
 import { CanvasGrid } from "./CanvasGrid";
 import { Ruler } from "./Ruler";
@@ -15,6 +17,8 @@ const RULER_THICKNESS = 24;
 
 export function EditorCanvas() {
   const { bedWidthMm, bedHeightMm, originCorner, originOffsetXMm, originOffsetYMm } = useMachineSettings();
+  const pageSetup = usePageSetup();
+  const pageOptions = usePageOptions();
   const objects = useDocumentStore((s) => s.objects);
   const selectedId = useDocumentStore((s) => s.selectedId);
   const setSelection = useDocumentStore((s) => s.setSelection);
@@ -59,6 +63,16 @@ export function EditorCanvas() {
 
   const originX = originCorner.includes("right") ? bedWidthMm - originOffsetXMm : originOffsetXMm;
   const originY = originCorner.includes("front") ? bedHeightMm - originOffsetYMm : originOffsetYMm;
+
+  const pageDims: { widthMm: number; heightMm: number } | null = (() => {
+    if (pageSetup.pageSize === "custom") {
+      return { widthMm: pageSetup.customWidthMm, heightMm: pageSetup.customHeightMm };
+    }
+    const opt = pageOptions.find((o) => o.size === pageSetup.pageSize);
+    return opt ? { widthMm: opt.widthMm, heightMm: opt.heightMm } : null;
+  })();
+  const pageX = pageDims ? (originCorner.includes("right") ? originX - pageDims.widthMm : originX) : 0;
+  const pageY = pageDims ? (originCorner.includes("front") ? originY - pageDims.heightMm : originY) : 0;
 
   const selectedObject = objects.find((o) => o.id === selectedId) ?? null;
   const selectedGroupRef = useRef<SVGGElement | null>(null);
@@ -113,6 +127,19 @@ export function EditorCanvas() {
               originCorner={originCorner}
               transform={transform}
             />
+            {pageDims && (
+              <rect
+                x={pageX}
+                y={pageY}
+                width={pageDims.widthMm}
+                height={pageDims.heightMm}
+                fill="none"
+                stroke="var(--primary)"
+                strokeWidth={1.5 / transform.k}
+                strokeDasharray={`${6 / transform.k} ${3 / transform.k}`}
+                opacity={0.5}
+              />
+            )}
             {overlayImages.map((img) => (
               <OverlayImageNode
                 key={img.id}

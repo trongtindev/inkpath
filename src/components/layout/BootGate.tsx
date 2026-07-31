@@ -8,6 +8,11 @@ import {
   useMachineOptionsStatus,
   useMachineOptionsStore,
 } from "@/lib/machine/options";
+import {
+  usePageOptionsErrorMessage,
+  usePageOptionsStatus,
+  usePageOptionsStore,
+} from "@/lib/page/options";
 
 /**
  * Gates its children until app-wide settings/prefs (Rust `boot` +
@@ -26,24 +31,29 @@ export function BootGate({ children }: { children: ReactNode }) {
   const optionsStatus = useMachineOptionsStatus();
   const optionsErrorMessage = useMachineOptionsErrorMessage();
   const loadOptions = useMachineOptionsStore((state) => state.load);
+  const pageStatus = usePageOptionsStatus();
+  const pageErrorMessage = usePageOptionsErrorMessage();
+  const loadPageOptions = usePageOptionsStore((state) => state.load);
 
   useEffect(() => {
     void bootSettings();
     void loadOptions();
-  }, [bootSettings, loadOptions]);
+    void loadPageOptions();
+  }, [bootSettings, loadOptions, loadPageOptions]);
 
-  if (settingsStatus === "error" || optionsStatus === "error") {
+  if (settingsStatus === "error" || optionsStatus === "error" || pageStatus === "error") {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <AlertTriangle className="size-6 text-destructive" />
         <p className="text-sm text-muted-foreground">
-          {settingsErrorMessage ?? optionsErrorMessage ?? t("errors.unknown")}
+          {settingsErrorMessage ?? optionsErrorMessage ?? pageErrorMessage ?? t("errors.unknown")}
         </p>
         <Button
           variant="outline"
           onClick={() => {
             void bootSettings();
             void loadOptions();
+            void loadPageOptions();
           }}
         >
           {t("common.retry")}
@@ -52,7 +62,7 @@ export function BootGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (settingsStatus !== "ready" || optionsStatus !== "ready") {
+  if (settingsStatus !== "ready" || optionsStatus !== "ready" || pageStatus !== "ready") {
     return (
       <div className="flex flex-1 items-center justify-center">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
