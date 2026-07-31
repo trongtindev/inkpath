@@ -48,6 +48,10 @@ export function AppMenubar() {
           <MenubarItem onSelect={() => runAction("document.exportGcode")}>
             {t("menubar.exportGcode")} <MenubarShortcut>⌘E</MenubarShortcut>
           </MenubarItem>
+          <MenubarSeparator />
+          <MenubarItem onSelect={() => runAction("preferences.open")}>
+            {t("menubar.preferences")}
+          </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>

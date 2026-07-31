@@ -7,6 +7,7 @@ import { OriginAxisGizmo } from "./OriginAxisGizmo";
 import { TextObjectNode } from "./objects/TextObjectNode";
 import { SelectionOverlay } from "./objects/SelectionOverlay";
 import { useDocumentStore } from "@/lib/document/store";
+import { usePreferencesUiStore } from "@/lib/preferences/store";
 
 const RULER_THICKNESS = 24;
 
@@ -36,12 +37,21 @@ export function EditorCanvas() {
   const canvasWidth = Math.max(wrapperSize.width - RULER_THICKNESS, 0);
   const canvasHeight = Math.max(wrapperSize.height - RULER_THICKNESS, 0);
 
-  const { svgRef, transform } = useZoomPan({
+  const { svgRef, transform, centerOn } = useZoomPan({
     contentWidth: bedWidthMm,
     contentHeight: bedHeightMm,
     viewportWidth: canvasWidth,
     viewportHeight: canvasHeight,
   });
+
+  const centerNonce = usePreferencesUiStore((s) => s.centerOnSelectionNonce);
+
+  useEffect(() => {
+    if (centerNonce === 0 || !selectedId) return;
+    const obj = objects.find((o) => o.id === selectedId);
+    if (!obj) return;
+    centerOn(obj.xMm, obj.yMm);
+  }, [centerNonce, selectedId, objects, centerOn]);
 
   const originX = originCorner.includes("right") ? bedWidthMm - originOffsetXMm : originOffsetXMm;
   const originY = originCorner.includes("front") ? bedHeightMm - originOffsetYMm : originOffsetYMm;

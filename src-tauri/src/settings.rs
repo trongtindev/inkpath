@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use crate::error::{AppError, ErrorCode};
+use crate::editor::EditorPreferences;
 use crate::machine::MachineSettings;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -70,6 +71,7 @@ pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 pub struct AppSettings {
     pub schema_version: u32,
     pub machine: MachineSettings,
+    pub editor: EditorPreferences,
 }
 
 impl Default for AppSettings {
@@ -77,6 +79,7 @@ impl Default for AppSettings {
         Self {
             schema_version: CURRENT_SCHEMA_VERSION,
             machine: MachineSettings::default(),
+            editor: EditorPreferences::default(),
         }
     }
 }

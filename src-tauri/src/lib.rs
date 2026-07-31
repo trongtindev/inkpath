@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use tauri::Manager;
 
 mod document;
+mod editor;
 mod error;
 mod gcode;
 mod machine;

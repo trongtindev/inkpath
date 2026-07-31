@@ -20,7 +20,8 @@
     "pathSettings": "Path settings",
     "machine": "Machine",
     "machineSettings": "Machine settings",
-    "connectPlotter": "Connect plotter"
+    "connectPlotter": "Connect plotter",
+    "preferences": "Preferences"
   },
   "machine": {
     "dialog": {
@@ -132,6 +133,26 @@
     "glyph-outline-failed": "Glyph outline extraction failed",
     "missing-pen-commands": "Pen commands are required (set Pen lift to Z-Axis/Servo, or fill penDownCommand/penUpCommand in Macros)",
     "gcode-write-failed": "Failed to write GCode file"
+  },
+  "preferences": {
+    "dialog": {
+      "title": "Preferences",
+      "description": "Configure application and editor preferences.",
+      "tabs": {
+        "about": "About",
+        "editor": "Editor"
+      }
+    },
+    "about": {
+      "name": "Name",
+      "version": "Version",
+      "description": "Description",
+      "descriptionText": "GCode generator for pen plotter machines"
+    },
+    "editor": {
+      "autoCenterOnSelect": "Auto-center on selection",
+      "autoCenterOnSelectHelp": "When enabled, clicking an object in the object list pans the editor view to center on it."
+    }
   },
   "document": {
     "objectKind": {

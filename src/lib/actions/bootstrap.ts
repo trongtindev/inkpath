@@ -8,3 +8,4 @@
 import "@/lib/machine/actions";
 import "@/lib/document/actions";
 import "@/lib/editor/actions";
+import "@/lib/preferences/actions";

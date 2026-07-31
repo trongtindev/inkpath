@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { BootGate } from "@/components/layout/BootGate";
 import { EditorLayout } from "@/components/editor/EditorLayout";
 import { MachineSettingsDialog } from "@/components/editor/MachineSettingsDialog";
+import { PreferencesDialog } from "@/components/editor/PreferencesDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { useDocumentStore } from "@/lib/document/store";
 import { useFontListStore } from "@/lib/gcode/fontListStore";
@@ -20,6 +21,7 @@ function App() {
         <BootGate>
           <EditorLayout />
           <MachineSettingsDialog />
+          <PreferencesDialog />
         </BootGate>
       </TooltipProvider>
       <Toaster />

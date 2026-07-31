@@ -6,6 +6,7 @@
  */
 export type ActionId =
   | "machine.openSettings"
+  | "preferences.open"
   | "tools.addText"
   | "document.exportGcode"
   | "document.undo"

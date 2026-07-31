@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { select } from "d3-selection";
-import { zoom, type D3ZoomEvent } from "d3-zoom";
+import { zoom, type D3ZoomEvent, type ZoomBehavior } from "d3-zoom";
 
 export interface ZoomTransform {
   x: number;
@@ -20,6 +20,8 @@ export interface UseZoomPanOptions {
    * on the very first pan/zoom interaction. */
   viewportWidth?: number;
   viewportHeight?: number;
+  /** Duration (ms) of the smooth-pan animation used by `centerOn`. */
+  centerDurationMs?: number;
 }
 
 const IDENTITY: ZoomTransform = { x: 0, y: 0, k: 1 };
@@ -31,9 +33,11 @@ export function useZoomPan({
   contentHeight,
   viewportWidth,
   viewportHeight,
+  centerDurationMs = 300,
 }: UseZoomPanOptions = {}) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [transform, setTransform] = useState<ZoomTransform>(IDENTITY);
+  const behaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -54,6 +58,8 @@ export function useZoomPan({
       .on("zoom", (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
         setTransform({ x: event.transform.x, y: event.transform.y, k: event.transform.k });
       });
+
+    behaviorRef.current = behavior;
 
     // Suppress context menu so right-click pan isn't interrupted
     const preventContextMenu = (e: Event) => e.preventDefault();
@@ -76,8 +82,17 @@ export function useZoomPan({
     return () => {
       selection.on(".zoom", null);
       svg.removeEventListener("contextmenu", preventContextMenu);
+      behaviorRef.current = null;
     };
   }, [minScale, maxScale, contentWidth, contentHeight, viewportWidth, viewportHeight]);
 
-  return { svgRef, transform };
+  const centerOn = useCallback((xMm: number, yMm: number) => {
+    const svg = svgRef.current;
+    const behavior = behaviorRef.current;
+    if (!svg || !behavior) return;
+    const selection = select(svg);
+    selection.transition().duration(centerDurationMs).call(behavior.translateTo, xMm, yMm);
+  }, [centerDurationMs]);
+
+  return { svgRef, transform, centerOn };
 }
