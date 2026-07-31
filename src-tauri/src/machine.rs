@@ -101,6 +101,7 @@ pub struct MachineSettings {
     pub origin_offset_x_mm: f64,
     pub origin_offset_y_mm: f64,
     pub firmware: Firmware,
+    pub gcode_macros: GcodeMacros,
 }
 
 impl Default for MachineSettings {
@@ -112,6 +113,50 @@ impl Default for MachineSettings {
             origin_offset_x_mm: 0.0,
             origin_offset_y_mm: 0.0,
             firmware: Firmware::default(),
+            gcode_macros: GcodeMacros::default(),
+        }
+    }
+}
+
+/// User-authored raw GCode snippets injected at fixed points in a future
+/// generation pipeline (see `src/lib/gcode/firmware/` on the frontend for
+/// the intended consumer once generation exists). Each field is verbatim
+/// GCode text with no templating - the hook name alone determines when it
+/// runs.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct GcodeMacros {
+    /// Runs once, after homing/units setup, before the first move.
+    pub job_start: String,
+    /// Runs once, after the last move, before the program ends.
+    pub job_end: String,
+    /// Runs before each pen-down move (before a path starts drawing).
+    pub before_pen_down: String,
+    /// Runs after each pen-up move, before traveling to the next path.
+    pub after_pen_up: String,
+    /// Runs when switching pens or colors (e.g. pause for a manual swap).
+    pub tool_change: String,
+    /// Raw GCode that lowers the pen, overriding the firmware profile's
+    /// built-in pen-down command. There is no built-in command for
+    /// `Firmware::Custom`, so this is required in that case; for the other
+    /// firmwares it's an optional override of their default.
+    pub pen_down_command: String,
+    /// Raw GCode that raises the pen, overriding the firmware profile's
+    /// built-in pen-up command. Same required-for-custom/optional-otherwise
+    /// rule as `pen_down_command`.
+    pub pen_up_command: String,
+}
+
+impl Default for GcodeMacros {
+    fn default() -> Self {
+        Self {
+            job_start: String::new(),
+            job_end: String::new(),
+            before_pen_down: String::new(),
+            after_pen_up: String::new(),
+            tool_change: String::new(),
+            pen_down_command: String::new(),
+            pen_up_command: String::new(),
         }
     }
 }
@@ -179,6 +224,25 @@ mod tests {
         assert_eq!(serde_json::to_string(&Firmware::Klipper).unwrap(), "\"klipper\"");
         assert_eq!(serde_json::to_string(&Firmware::Marlin).unwrap(), "\"marlin\"");
         assert_eq!(serde_json::to_string(&Firmware::Custom).unwrap(), "\"custom\"");
+    }
+
+    /// Locks in the camelCase field names `GcodeMacros` serializes to, since
+    /// the frontend's generated type must match these exactly.
+    #[test]
+    fn gcode_macros_default_to_empty_strings_with_camel_case_keys() {
+        let json = serde_json::to_value(GcodeMacros::default()).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "jobStart": "",
+                "jobEnd": "",
+                "beforePenDown": "",
+                "afterPenUp": "",
+                "toolChange": "",
+                "penDownCommand": "",
+                "penUpCommand": "",
+            })
+        );
     }
 
     #[test]
