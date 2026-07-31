@@ -88,7 +88,7 @@ export function TextObjectNode({ object, transform, externalRef }: TextObjectNod
         setSelection(object.id);
       }}
     >
-      <g transform={`translate(${dragOffset.x} ${dragOffset.y})`}>
+      <g transform={`translate(${dragOffset.x} ${dragOffset.y}) rotate(${object.rotationDeg})`}>
         {outlines.map((d, i) => (
           <path
             key={i}

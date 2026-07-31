@@ -18,13 +18,26 @@ pub fn object_to_outlines(
     object: &DocumentObject,
     db: &Database,
 ) -> Result<Vec<kurbo::BezPath>, AppError<GcodeErrorCode>> {
-    match &object.kind {
+    let mut outlines = match &object.kind {
         ObjectKind::Text {
             content,
             font_family,
             font_size_mm,
-        } => text_to_outlines(content, font_family, *font_size_mm, db, object.x_mm, object.y_mm),
+        } => text_to_outlines(content, font_family, *font_size_mm, db, object.x_mm, object.y_mm)?,
+    };
+
+    if object.rotation_deg != 0.0 {
+        let rad = object.rotation_deg as f64;
+        let rad = rad.to_radians();
+        let affine = kurbo::Affine::translate((object.x_mm, object.y_mm))
+            * kurbo::Affine::rotate(rad)
+            * kurbo::Affine::translate((-object.x_mm, -object.y_mm));
+        for bez in &mut outlines {
+            bez.apply_affine(affine);
+        }
     }
+
+    Ok(outlines)
 }
 
 pub fn flatten_bezpath(bez: &kurbo::BezPath, tolerance: f64) -> Vec<FlattenedPath> {

@@ -36,6 +36,8 @@ pub struct DocumentObject {
     pub x_mm: f64,
     pub y_mm: f64,
     #[serde(default)]
+    pub rotation_deg: f32,
+    #[serde(default)]
     pub pen_id: u32,
     #[serde(default = "default_true")]
     pub fill: bool,
@@ -134,6 +136,7 @@ impl DocumentState {
             id,
             x_mm,
             y_mm,
+            rotation_deg: 0.0,
             pen_id: 0,
             fill: true,
             hatch_angle_deg: 45.0,
@@ -189,6 +192,7 @@ impl DocumentState {
             id: new_id,
             x_mm: source.x_mm + offset_mm,
             y_mm: source.y_mm + offset_mm,
+            rotation_deg: source.rotation_deg,
             pen_id: source.pen_id,
             fill: source.fill,
             hatch_angle_deg: source.hatch_angle_deg,
@@ -391,6 +395,7 @@ mod tests {
             id: "obj-0".to_string(),
             x_mm: 10.0,
             y_mm: 20.0,
+            rotation_deg: 0.0,
             pen_id: 0,
             fill: true,
             hatch_angle_deg: 45.0,
@@ -408,6 +413,7 @@ mod tests {
                 "id": "obj-0",
                 "xMm": 10.0,
                 "yMm": 20.0,
+                "rotationDeg": 0.0,
                 "penId": 0,
                 "fill": true,
                 "hatchAngleDeg": 45.0,
@@ -450,6 +456,7 @@ mod tests {
         let obj = &snap.objects[0];
         assert_eq!(obj.x_mm, 10.0);
         assert_eq!(obj.y_mm, 20.0);
+        assert_eq!(obj.rotation_deg, 0.0);
         assert_eq!(obj.pen_id, 0);
         assert!(obj.fill);
         assert_eq!(obj.hatch_angle_deg, 45.0);
@@ -488,6 +495,7 @@ mod tests {
             id: "nonexistent".to_string(),
             x_mm: 0.0,
             y_mm: 0.0,
+            rotation_deg: 0.0,
             pen_id: 0,
             fill: true,
             hatch_angle_deg: 45.0,
@@ -510,6 +518,7 @@ mod tests {
             id: "obj-0".to_string(),
             x_mm: 0.0,
             y_mm: 0.0,
+            rotation_deg: 0.0,
             pen_id: 0,
             fill: true,
             hatch_angle_deg: 45.0,
@@ -532,6 +541,7 @@ mod tests {
             id: "obj-0".to_string(),
             x_mm: 50.0,
             y_mm: 60.0,
+            rotation_deg: 0.0,
             pen_id: 2,
             fill: false,
             hatch_angle_deg: 30.0,
@@ -593,6 +603,7 @@ mod tests {
         assert_eq!(cloned.id, "obj-1");
         assert_eq!(cloned.x_mm, 20.0);
         assert_eq!(cloned.y_mm, 30.0);
+        assert_eq!(cloned.rotation_deg, original.rotation_deg);
         assert_eq!(cloned.pen_id, original.pen_id);
         assert_eq!(cloned.fill, original.fill);
         assert_eq!(cloned.hatch_angle_deg, original.hatch_angle_deg);

@@ -156,6 +156,10 @@
       "emptyState": "No objects yet. Use the Add-Text tool to place one."
     },
     "properties": {
+      "position": "Position",
+      "positionX": "X (mm)",
+      "positionY": "Y (mm)",
+      "rotation": "Rotation (°)",
       "fontFamily": "Font family",
       "content": "Content",
       "fontSizeMm": "Font size (mm)",

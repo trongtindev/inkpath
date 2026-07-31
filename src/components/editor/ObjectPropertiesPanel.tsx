@@ -44,6 +44,59 @@ export function ObjectPropertiesPanel() {
         {t("editor.panel.properties")}
       </h2>
 
+      <div className="grid gap-2 px-2">
+        <Label>{t("editor.properties.position")}</Label>
+        <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="pos-x" className="text-xs text-muted-foreground">
+              {t("editor.properties.positionX")}
+            </Label>
+            <Input
+              id="pos-x"
+              type="number"
+              value={Math.round(selected.xMm * 100) / 100}
+              onChange={(e) => patch({ xMm: Number(e.target.value) })}
+              className="w-full"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="pos-y" className="text-xs text-muted-foreground">
+              {t("editor.properties.positionY")}
+            </Label>
+            <Input
+              id="pos-y"
+              type="number"
+              value={Math.round(selected.yMm * 100) / 100}
+              onChange={(e) => patch({ yMm: Number(e.target.value) })}
+              className="w-full"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-2 px-2">
+        <Label htmlFor="rotation">{t("editor.properties.rotation")}</Label>
+        <div className="flex items-center gap-2">
+          <Slider
+            id="rotation"
+            min={0}
+            max={360}
+            step={1}
+            value={[selected.rotationDeg]}
+            onValueChange={([v]) => patch({ rotationDeg: v })}
+            className="flex-1"
+          />
+          <Input
+            type="number"
+            min={0}
+            max={360}
+            value={Math.round(selected.rotationDeg)}
+            onChange={(e) => patch({ rotationDeg: Number(e.target.value) })}
+            className="w-20"
+          />
+        </div>
+      </div>
+
       {textKind && (
         <>
           <div className="grid gap-2 px-2">
