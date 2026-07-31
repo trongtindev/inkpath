@@ -39,9 +39,9 @@ impl OriginCorner {
 
 /// Which GCode dialect the plotter's controller speaks. The frontend union
 /// type is generated from this enum (see the module doc comment on
-/// `OriginCorner` above for the mechanism). Each variant has a corresponding
-/// profile class on the frontend (`src/lib/gcode/firmware/`) that future
-/// GCode generation dispatches to for firmware-specific overrides.
+/// `OriginCorner` above for the mechanism). Firmware dialect differences are
+/// handled by the `FirmwareGcodeProfile` trait in `gcode/firmware.rs`
+/// (Rust, not frontend).
 // See the comment on `OriginCorner` above for why each variant has an
 // explicit rename instead of `#[serde(rename_all = "kebab-case")]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,6 +66,87 @@ impl Firmware {
     pub const ALL: [Firmware; 4] = [Firmware::Grbl, Firmware::Klipper, Firmware::Marlin, Firmware::Custom];
 }
 
+/// How the pen is lifted off the page. Separate from `Firmware` because the
+/// pen-lift mechanism is a physical property of the plotter, not a property
+/// of the GCode dialect — a Klipper 3D printer with a pen on the Z-axis uses
+/// universal `G0 Z` moves, not a Klipper-specific servo command. The
+/// `FirmwareGcodeProfile` trait in `gcode/firmware.rs` dispatches on this to
+/// derive pen up/down commands; `PenLiftKind::Custom` has no derived default,
+/// so the user must supply `gcodeMacros.penDownCommand`/`penUpCommand`.
+// See the comment on `OriginCorner` above for why each variant has an
+// explicit rename instead of `#[serde(rename_all = "kebab-case")]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PenLiftKind {
+    #[serde(rename = "z-axis")]
+    ZAxis,
+    #[serde(rename = "servo")]
+    Servo,
+    #[serde(rename = "custom")]
+    Custom,
+}
+
+impl Default for PenLiftKind {
+    fn default() -> Self {
+        PenLiftKind::ZAxis
+    }
+}
+
+impl PenLiftKind {
+    pub const ALL: [PenLiftKind; 3] = [PenLiftKind::ZAxis, PenLiftKind::Servo, PenLiftKind::Custom];
+}
+
+/// Servo angle range in degrees. Physical servo range, not user-configurable.
+pub const SERVO_ANGLE_MIN: f64 = 0.0;
+pub const SERVO_ANGLE_MAX: f64 = 180.0;
+
+/// Default chord-deviation tolerance (mm) for bezier flattening.
+pub const FLATTEN_DEFAULT_TOLERANCE_MM: f64 = 0.05;
+/// Default decimal places for GCode coordinate output.
+pub const GCODE_COORD_PRECISION_DEFAULT: usize = 3;
+
+/// Pen-lift mechanism configuration. Owns the pen up/down *content* — the
+/// `FirmwareGcodeProfile` trait owns the *syntax* (servo command format per
+/// firmware). ZAxis is the default and works on any GCode firmware out of the
+/// box, including Klipper 3D printers with a pen on the Z-axis.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PenLiftConfig {
+    pub kind: PenLiftKind,
+    pub z_down_mm: f64,
+    pub z_up_mm: f64,
+    pub servo_pin: u32,
+    pub servo_down_angle: f64,
+    pub servo_up_angle: f64,
+}
+
+impl Default for PenLiftConfig {
+    fn default() -> Self {
+        Self {
+            kind: PenLiftKind::ZAxis,
+            z_down_mm: 0.0,
+            z_up_mm: 5.0,
+            servo_pin: 0,
+            servo_down_angle: 90.0,
+            servo_up_angle: 0.0,
+        }
+    }
+}
+
+/// Pen configuration. `nib_size_mm` drives hatch-fill line spacing (distance
+/// between parallel scan lines when filling closed contours via
+/// `gcode/fill.rs`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PenConfig {
+    pub nib_size_mm: f64,
+}
+
+impl Default for PenConfig {
+    fn default() -> Self {
+        Self { nib_size_mm: 0.5 }
+    }
+}
+
 /// Plotter bed configuration. Owned by the backend as part of `AppSettings`
 /// - the frontend only holds a read-through view of this plus its own
 /// settings-dialog open/closed UI state.
@@ -84,6 +165,16 @@ pub struct MachineSettings {
     pub origin_offset_y_mm: f64,
     pub firmware: Firmware,
     pub gcode_macros: GcodeMacros,
+    pub travel_velocity_mm_s: f64,
+    pub draw_velocity_mm_s: f64,
+    pub acceleration_mm_s2: f64,
+    pub pen_lift: PenLiftConfig,
+    pub pen: PenConfig,
+    pub flatten_tolerance_mm: f64,
+    pub gcode_coord_precision: usize,
+    pub default_text: String,
+    pub default_font_size_mm: f64,
+    pub clone_offset_mm: f64,
 }
 
 impl Default for MachineSettings {
@@ -96,15 +187,24 @@ impl Default for MachineSettings {
             origin_offset_y_mm: 0.0,
             firmware: Firmware::default(),
             gcode_macros: GcodeMacros::default(),
+            travel_velocity_mm_s: 50.0,
+            draw_velocity_mm_s: 30.0,
+            acceleration_mm_s2: 500.0,
+            pen_lift: PenLiftConfig::default(),
+            pen: PenConfig::default(),
+            flatten_tolerance_mm: FLATTEN_DEFAULT_TOLERANCE_MM,
+            gcode_coord_precision: GCODE_COORD_PRECISION_DEFAULT,
+            default_text: "Text".to_string(),
+            default_font_size_mm: 10.0,
+            clone_offset_mm: 10.0,
         }
     }
 }
 
-/// User-authored raw GCode snippets injected at fixed points in a future
-/// generation pipeline (see `src/lib/gcode/firmware/` on the frontend for
-/// the intended consumer once generation exists). Each field is verbatim
-/// GCode text with no templating - the hook name alone determines when it
-/// runs.
+/// User-authored raw GCode snippets injected at fixed points in the
+/// generation pipeline (see `src-tauri/src/gcode/format.rs`). Each field
+/// is verbatim GCode text with no templating - the hook name alone
+/// determines when it runs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct GcodeMacros {
@@ -118,14 +218,15 @@ pub struct GcodeMacros {
     pub after_pen_up: String,
     /// Runs when switching pens or colors (e.g. pause for a manual swap).
     pub tool_change: String,
-    /// Raw GCode that lowers the pen, overriding the firmware profile's
-    /// built-in pen-down command. There is no built-in command for
-    /// `Firmware::Custom`, so this is required in that case; for the other
-    /// firmwares it's an optional override of their default.
+    /// Raw GCode that lowers the pen, overriding the pen-lift mechanism's
+    /// derived default (see `PenLiftConfig` + `FirmwareGcodeProfile` in
+    /// `gcode/firmware.rs`); `PenLiftKind::Custom` has no default, so these
+    /// are required in that case. For the other mechanisms it's an optional
+    /// override of their derived default.
     pub pen_down_command: String,
-    /// Raw GCode that raises the pen, overriding the firmware profile's
-    /// built-in pen-up command. Same required-for-custom/optional-otherwise
-    /// rule as `pen_down_command`.
+    /// Raw GCode that raises the pen, overriding the pen-lift mechanism's
+    /// derived default. Same required-for-custom/optional-otherwise rule as
+    /// `pen_down_command`.
     pub pen_up_command: String,
 }
 
@@ -154,6 +255,7 @@ impl Default for GcodeMacros {
 pub struct MachineOptions {
     pub origin_corners: Vec<OriginCorner>,
     pub firmwares: Vec<Firmware>,
+    pub pen_lifts: Vec<PenLiftKind>,
 }
 
 #[tauri::command]
@@ -161,6 +263,7 @@ pub fn machine_options() -> MachineOptions {
     MachineOptions {
         origin_corners: OriginCorner::ALL.to_vec(),
         firmwares: Firmware::ALL.to_vec(),
+        pen_lifts: PenLiftKind::ALL.to_vec(),
     }
 }
 
@@ -190,6 +293,13 @@ mod tests {
         assert_eq!(serde_json::to_string(&Firmware::Custom).unwrap(), "\"custom\"");
     }
 
+    #[test]
+    fn pen_lift_kind_serializes_to_kebab_case() {
+        assert_eq!(serde_json::to_string(&PenLiftKind::ZAxis).unwrap(), "\"z-axis\"");
+        assert_eq!(serde_json::to_string(&PenLiftKind::Servo).unwrap(), "\"servo\"");
+        assert_eq!(serde_json::to_string(&PenLiftKind::Custom).unwrap(), "\"custom\"");
+    }
+
     /// Locks in the camelCase field names `GcodeMacros` serializes to, since
     /// the frontend's generated type must match these exactly.
     #[test]
@@ -214,5 +324,6 @@ mod tests {
         let options = machine_options();
         assert_eq!(options.origin_corners.len(), OriginCorner::ALL.len());
         assert_eq!(options.firmwares.len(), Firmware::ALL.len());
+        assert_eq!(options.pen_lifts.len(), PenLiftKind::ALL.len());
     }
 }

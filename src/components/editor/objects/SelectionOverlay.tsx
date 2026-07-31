@@ -1,0 +1,53 @@
+import { useEffect, useState } from "react";
+import type { DocumentObject } from "@/lib/document/types";
+import type { ZoomTransform } from "@/hooks/use-zoom-pan";
+
+interface SelectionOverlayProps {
+  object: DocumentObject;
+  transform: ZoomTransform;
+  groupRef: React.RefObject<SVGGElement | null>;
+}
+
+/**
+ * Dashed bbox outline around the selected object. `strokeWidth` is
+ * divided by `transform.k` to stay scale-invariant, same idiom as the
+ * origin marker's `radius = 4 / transform.k`.
+ */
+export function SelectionOverlay({ object, transform, groupRef }: SelectionOverlayProps) {
+  const [bbox, setBbox] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) {
+      setBbox(null);
+      return;
+    }
+    try {
+      const b = group.getBBox();
+      setBbox({ x: b.x, y: b.y, width: b.width, height: b.height });
+    } catch {
+      // getBBox throws if the group has no rendered children (e.g. outlines
+      // not yet loaded). Clear the bbox so no stale rect is shown.
+      setBbox(null);
+    }
+  }, [object, groupRef]);
+
+  if (!bbox) return null;
+
+  const padding = 1 / transform.k;
+  const strokeWidth = 1 / transform.k;
+
+  return (
+    <rect
+      x={object.xMm + bbox.x - padding}
+      y={object.yMm + bbox.y - padding}
+      width={bbox.width + padding * 2}
+      height={bbox.height + padding * 2}
+      fill="none"
+      stroke="var(--primary)"
+      strokeWidth={strokeWidth}
+      strokeDasharray={`${4 / transform.k} ${2 / transform.k}`}
+      pointerEvents="none"
+    />
+  );
+}

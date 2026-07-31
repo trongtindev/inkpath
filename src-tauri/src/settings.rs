@@ -131,7 +131,7 @@ fn resolve_settings(raw: &str) -> AppSettings {
     serde_json::from_value(migrate_value(value)).unwrap_or_default()
 }
 
-fn read_settings_from_disk(app: &AppHandle) -> Result<AppSettings, AppError<SettingsErrorCode>> {
+pub(crate) fn read_settings_from_disk(app: &AppHandle) -> Result<AppSettings, AppError<SettingsErrorCode>> {
     let path = settings_path(app)?;
 
     if !path.exists() {
@@ -265,5 +265,17 @@ mod tests {
         assert_eq!(settings.machine.origin_offset_x_mm, 0.0);
         assert_eq!(settings.machine.origin_offset_y_mm, 0.0);
         assert_eq!(settings.machine.firmware, crate::machine::Firmware::Grbl);
+        assert_eq!(settings.machine.travel_velocity_mm_s, 50.0);
+        assert_eq!(settings.machine.draw_velocity_mm_s, 30.0);
+        assert_eq!(settings.machine.acceleration_mm_s2, 500.0);
+        assert_eq!(settings.machine.pen_lift.kind, crate::machine::PenLiftKind::ZAxis);
+        assert_eq!(settings.machine.pen_lift.z_down_mm, 0.0);
+        assert_eq!(settings.machine.pen_lift.z_up_mm, 5.0);
+        assert_eq!(settings.machine.pen.nib_size_mm, 0.5);
+        assert_eq!(settings.machine.flatten_tolerance_mm, 0.05);
+        assert_eq!(settings.machine.gcode_coord_precision, 3);
+        assert_eq!(settings.machine.default_text, "Text");
+        assert_eq!(settings.machine.default_font_size_mm, 10.0);
+        assert_eq!(settings.machine.clone_offset_mm, 10.0);
     }
 }

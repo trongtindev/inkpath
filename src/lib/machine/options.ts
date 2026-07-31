@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import i18n, { translateKey } from "@/lib/i18n";
 import { translateAppError } from "@/lib/errors/translate";
 import { machineOptions } from "@/generated/commands";
-import type { Firmware, MachineOptions, OriginCorner } from "./types";
+import type { Firmware, MachineOptions, OriginCorner, PenLiftKind } from "./types";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
 
@@ -82,4 +82,14 @@ export function getOriginCornerLabel(t: TFunction, value: OriginCorner): string 
 
 export function getFirmwareLabel(t: TFunction, value: Firmware): string {
   return translateKey(t, FIRMWARE_LABEL_KEYS[value]);
+}
+
+const PEN_LIFT_LABEL_KEYS: Record<PenLiftKind, string> = {
+  "z-axis": "machine.penLift.z-axis",
+  "servo": "machine.penLift.servo",
+  "custom": "machine.penLift.custom",
+};
+
+export function getPenLiftLabel(t: TFunction, value: PenLiftKind): string {
+  return translateKey(t, PEN_LIFT_LABEL_KEYS[value]);
 }

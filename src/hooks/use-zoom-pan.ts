@@ -41,9 +41,23 @@ export function useZoomPan({
 
     const behavior = zoom<SVGSVGElement, unknown>()
       .scaleExtent([minScale, maxScale])
+      .filter((event: Event) => {
+        // Wheel always zooms
+        if (event.type === "wheel") return true;
+        // Right-click (button 2) pans — avoids conflict with left-click
+        // which is used for object selection + drag
+        if ((event as MouseEvent).button === 2) return true;
+        // Touch events pass through for pinch-zoom/pan on trackpads
+        if ((event as TouchEvent).touches) return true;
+        return false;
+      })
       .on("zoom", (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
         setTransform({ x: event.transform.x, y: event.transform.y, k: event.transform.k });
       });
+
+    // Suppress context menu so right-click pan isn't interrupted
+    const preventContextMenu = (e: Event) => e.preventDefault();
+    svg.addEventListener("contextmenu", preventContextMenu);
 
     if (contentWidth != null && contentHeight != null && viewportWidth && viewportHeight) {
       // Worst case for "extent smaller than viewport" is the smallest allowed zoom,
@@ -61,6 +75,7 @@ export function useZoomPan({
 
     return () => {
       selection.on(".zoom", null);
+      svg.removeEventListener("contextmenu", preventContextMenu);
     };
   }, [minScale, maxScale, contentWidth, contentHeight, viewportWidth, viewportHeight]);
 

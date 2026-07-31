@@ -7,7 +7,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
       <AppTitleBar />
       <AppMenubar />
-      <main className="flex flex-1 flex-col overflow-auto p-4">{children}</main>
+      <main className="flex flex-1 flex-col overflow-hidden">{children}</main>
     </div>
   );
 }

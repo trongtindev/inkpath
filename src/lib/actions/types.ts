@@ -4,4 +4,9 @@
  * keyboard shortcut); the feature then registers a handler for it via
  * `registerAction` - see `registry.ts`.
  */
-export type ActionId = "machine.openSettings";
+export type ActionId =
+  | "machine.openSettings"
+  | "tools.addText"
+  | "document.exportGcode"
+  | "document.undo"
+  | "document.redo";

@@ -93,6 +93,40 @@ domain store split along this line. When adding a new feature, default to
 putting its logic and canonical state in Rust; reach for frontend-only
 state only for things that are inherently ephemeral/UI-local.
 
+### Document state
+
+Document state (the objects placed on the canvas) is session-only,
+in-memory on the Rust side — the first piece of non-settings app state in
+the codebase, and the first use of `app.manage(...)` with a
+`Mutex<DocumentState>` (see [`src-tauri/src/document.rs`](src-tauri/src/document.rs)).
+It is not persisted to `settings.json` and does not survive app restart —
+no project save/open exists yet. `DocumentState` holds the `objects` vector
+and `selected_id`, but only `objects` (wrapped in `Arc`) participates in
+undo/redo — selection is ephemeral and deliberately excluded from
+`HistoryEntry`, so undo/redo never clobsters the user's current selection.
+Undo/redo uses an Arc-snapshot stack: `mark_history()` takes an
+`Arc::clone` of the current objects vector (O(1)), the stack caps at 100
+entries, and undo/redo swaps the `Arc` pointer rather than cloning the
+data — the rnote pattern. Delete is soft (`is_deleted: bool` flag on
+`DocumentObject`, not a vector splice) so undo resurrects by unflagging —
+the Excalidraw pattern. `bail_to_mark()` discards all history entries
+since the last mark, used by Escape during drag to snap back to the
+gesture boundary.
+
+The frontend store
+([`src/lib/document/store.ts`](src/lib/document/store.ts)) is a
+read-through view with a sync contract tuned per operation type:
+pessimistic `await` for mutations that must confirm (add/delete/clone —
+the Mutex is instant, no perceptible tele), optimistic fire-and-forget
+for ephemeral state (selection, `markHistory` — never blocks the UI), and
+local `useState` during drag (0 IPC per tick — the drag gesture updates a
+local position state on every `d3-drag` "drag" event, committing to the
+backend only on "end"). Per-keystroke text edits are pessimistic `await`
+(Mutex instant) but outline regeneration is debounced 300ms so the
+canvas doesn't re-fetch glyph paths on every keystroke. This split is
+the pattern for future domain state that needs both responsiveness and
+correctness — see "State ownership" above.
+
 ### Action pipeline: features own their own actions
 
 Nothing that triggers a feature's behavior - a menubar item today, a
@@ -120,6 +154,18 @@ feature action: add its id to `ActionId`, register a handler in that
 feature's own `actions.ts`, add the import to `bootstrap.ts`, and reference
 it by id from wherever it's triggered rather than importing the feature's
 store or module into the caller.
+
+The current `ActionId` catalog includes `machine.openSettings`,
+`tools.addText` (adds a text object at bed center — registered in
+[`src/lib/editor/actions.ts`](src/lib/editor/actions.ts)), and
+`document.exportGcode`/`document.undo`/`document.redo` (registered in
+[`src/lib/document/actions.ts`](src/lib/document/actions.ts)). Delete and
+clone from the object list panel are the explicit carve-out: they call
+the document store directly (`useDocumentStore.getState().deleteObject()`
+/ `cloneObject()`) rather than going through `runAction`, because the
+panel is in the same feature area as the store — the action pipeline
+exists to keep *cross-feature* callers decoupled, not to force a feature
+to route through an indirection layer to reach its own store.
 
 ### No hardcoded copies of shared/derived data
 
@@ -187,12 +233,42 @@ bed as an SVG, with [`CanvasGrid`](src/components/editor/CanvasGrid.tsx) and
 the shared zoom/pan transform. Pan/zoom itself is `d3-zoom`/`d3-selection`
 wired up in [`use-zoom-pan.ts`](src/hooks/use-zoom-pan.ts), which returns an
 SVG ref plus a `{x, y, k}` transform applied via SVG `transform` attributes
-rather than CSS. The zoom behavior's pan extent is deliberately sized off
+rather than CSS. Pan is bound to the right mouse button (left-click is
+reserved for object selection/drag — the `d3-zoom` filter passes only
+`button === 2`, wheel, and touch events, and the context menu is
+suppressed). The zoom behavior's pan extent is deliberately sized off
 `minScale` (not the current scale) to avoid a "jump to center" bug on the
 first interaction — see the comment in that file before changing extent
 logic. Bed size and origin corner come from machine settings (below); origin
 corner determines which corner of the SVG rect the origin marker is drawn
 at.
+
+Document objects render as SVG children of the zoom/pan `<g>` group.
+[`TextObjectNode`](src/components/editor/objects/TextObjectNode.tsx)
+renders text objects as `<path>` elements (not `<text>`) using glyph
+outline data from the Rust `get_text_outlines` command — WYSIWYG with
+export, no browser font rendering. Drag-to-move is `d3-drag` wired in
+[`use-object-drag.ts`](src/hooks/use-object-drag.ts): local `useState`
+during drag (0 IPC per tick), commit to backend only on "end". Live grid
+snap during drag — the object jumps to grid lines as the pointer moves,
+not only on release. d3-drag's `event.x`/`event.y` are the pointer's
+position in the **container's** coordinate system — the container is the
+drag-bound element's `parentNode` (the zoom/pan `<g>`), so they are
+absolute bed-mm, used directly (NOT relative to the object — adding the
+object's start position double-counts and causes a teleport). The
+drag-bound outer `<g>` transform stays fixed at the object's position
+for the entire gesture; the drag offset is applied to a child `<g>`
+instead. A `dragged` flag prevents the "end" handler from firing on a
+pure click (no pointer movement), so clicking to select doesn't teleport
+the object to a snap point. [`SelectionOverlay`](src/components/editor/objects/SelectionOverlay.tsx)
+draws the dashed bounding box around the selected object.
+[`OriginAxisGizmo`](src/components/editor/OriginAxisGizmo.tsx) draws the
+X/Y axis arrows at the origin corner. The left sidebar
+([`ObjectListPanel`](src/components/editor/ObjectListPanel.tsx) +
+[`ObjectPropertiesPanel`](src/components/editor/ObjectPropertiesPanel.tsx))
+and the toolbar
+([`EditorToolbar`](src/components/editor/EditorToolbar.tsx)) are composed
+by [`EditorLayout`](src/components/editor/EditorLayout.tsx).
 
 ### App settings/prefs and boot
 
@@ -241,9 +317,13 @@ commands, not app-defined ones.
 ### Machine settings
 
 Machine config (bed width/height in mm, origin corner, an origin offset in
-mm, and firmware; default origin is back-left with zero offset, default
-firmware is Grbl) is backend state: the
-`MachineSettings`/`OriginCorner`/`Firmware` types live
+mm, firmware, pen-lift mechanism, pen settings, motion/velocity settings,
+and output/editor defaults; default origin is back-left with zero offset,
+default firmware is Grbl, default pen-lift is ZAxis with `down_z: 0.0`/
+`up_z: 5.0` — universal, works on any GCode firmware including Klipper 3D
+printers with a pen on the Z-axis) is backend state: the
+`MachineSettings`/`OriginCorner`/`Firmware`/`PenLiftKind`/`PenLiftConfig`/
+`PenConfig` types live
 in [`src-tauri/src/machine.rs`](src-tauri/src/machine.rs) and are embedded
 as the `machine` field on `AppSettings`
 ([`src-tauri/src/settings.rs`](src-tauri/src/settings.rs)), persisted and
@@ -256,22 +336,23 @@ the settings store, `setMachineSettings()` writes it back through
 open/closed state
 ([`MachineSettingsDialog`](src/components/editor/MachineSettingsDialog.tsx)).
 [`src/lib/machine/types.ts`](src/lib/machine/types.ts) re-exports
-`OriginCorner`/`Firmware`/`MachineSettings` generated from `machine.rs`
-rather than hand-declaring them (pure type re-exports only — no runtime
-values in this file).
+`OriginCorner`/`Firmware`/`MachineSettings`/`PenLiftKind`/`PenLiftConfig`/
+`PenConfig` generated from `machine.rs` rather than hand-declaring them
+(pure type re-exports only — no runtime values in this file).
 `MachineSettingsDialog`'s dropdowns get their value lists from the Rust
 `machine_options` command ([`src-tauri/src/machine.rs`](src-tauri/src/machine.rs)),
-which returns every `OriginCorner`/`Firmware` variant via `OriginCorner::ALL`/
-`Firmware::ALL` - adding a variant there is the only place that needs to
-change on the Rust side. Rust ships values only, not display text (see
-"Internationalization (i18n)" below for why); `src/lib/machine/options.ts`
-fetches the value lists once via a Zustand store (`useMachineOptionsStore`),
-gated by `BootGate` the same way as app settings, exposes them through
-`useMachineOptions()`, and resolves each value to a translated label via
-`getOriginCornerLabel()`/`getFirmwareLabel()` - the compiler-checked
-`Record<OriginCorner | Firmware, string>` key maps in that same file are
-the one place any new consumer should read labels from, rather than
-redeclaring its own copy. `originOffsetXMm`/`originOffsetYMm`
+which returns every `OriginCorner`/`Firmware`/`PenLiftKind` variant via
+their respective `::ALL` arrays - adding a variant there is the only
+place that needs to change on the Rust side. Rust ships values only, not
+display text (see "Internationalization (i18n)" below for why);
+`src/lib/machine/options.ts` fetches the value lists once via a Zustand
+store (`useMachineOptionsStore`), gated by `BootGate` the same way as
+app settings, exposes them through `useMachineOptions()`, and resolves
+each value to a translated label via `getOriginCornerLabel()`/
+`getFirmwareLabel()`/`getPenLiftKindLabel()` - the compiler-checked
+`Record<OriginCorner | Firmware | PenLiftKind, string>` key maps in that
+same file are the one place any new consumer should read labels from,
+rather than redeclaring its own copy. `originOffsetXMm`/`originOffsetYMm`
 are measured in mm from `originCorner`, inward along each axis, to the
 plotter's actual physical zero — for machines whose travel area is larger
 than the bed, this lets the origin sit away from (including outside) the bed
@@ -279,6 +360,22 @@ rect; both `EditorCanvas` and `Ruler` account for the offset when placing
 the origin marker and tick labels. This backend-owns-state /
 frontend-owns-UI split is the pattern for future domain state — see "State
 ownership" above.
+
+`PenLiftConfig` (`PenLiftKind::ZAxis { down_z, up_z }` /
+`PenLiftKind::Servo { pin, down_angle, up_angle }` /
+`PenLiftKind::Custom`) owns the pen up/down mechanism — separate from
+firmware dialect, since a Klipper 3D printer with a pen on Z uses the same
+`G0 Z` commands as a Grbl DIY plotter. The GCode pipeline's
+`FirmwareGcodeProfile` trait dispatches pen-lift commands through
+`PenLiftConfig` (see "GCode generation" below). Non-empty
+`gcodeMacros.penDownCommand`/`penUpCommand` override the derived default
+for any mechanism. `PenConfig` (nib size in mm) drives hatch-fill line
+spacing — `fill.rs` uses it as the scan-line interval. Motion settings
+(`travel_velocity_mm_per_min`, `draw_velocity_mm_per_min`,
+`travel_accel_mm_per_s2`, `draw_accel_mm_per_s2`) and output/editor
+defaults (`flatten_tolerance_mm`, `gcode_coord_precision`, `default_text`,
+`default_font_size_mm`, `clone_offset_mm`) all live on `MachineSettings`
+with defaults from named constants, not magic numbers.
 
 ### Generated TypeScript bindings
 
@@ -414,12 +511,14 @@ that understands this wire format: `parse.ts`'s `parseAppError()` narrows
 a rejected `invoke()` call's thrown value down to `{code, params}`
 (returning `null` for anything that doesn't match - a non-`AppError`
 rejection shouldn't throw), `messages.ts`'s `ERROR_MESSAGE_KEYS` is a
-compiler-checked `Record<SettingsErrorCode, string>` mapping each code to
-its translation key, and `translate.ts`'s `translateAppError(t, raw)` is
-what every catch site actually calls to go from a raw rejection to a
-translated message - see its use in `src/lib/settings/store.ts` (`boot()`'s
-error state, and `setAppSettings()`'s persist-failure `toast.error(...)` via
-`sonner`) and `src/lib/machine/options.ts`'s `load()`. `BootGate` renders
+compiler-checked `Record<SettingsErrorCode | DocumentErrorCode | GcodeErrorCode, string>`
+mapping each code to its translation key, and `translate.ts`'s
+`translateAppError(t, raw)` is what every catch site actually calls to go
+from a raw rejection to a translated message - see its use in
+`src/lib/settings/store.ts` (`boot()`'s error state, and
+`setAppSettings()`'s persist-failure `toast.error(...)` via `sonner`),
+`src/lib/machine/options.ts`'s `load()`, and
+`src/lib/document/actions.ts`'s export catch. `BootGate` renders
 whichever of those translated messages caused the failure it's showing.
 
 This code-plus-params shape is the standing rule for any future
@@ -443,20 +542,78 @@ only ever receives the bare `code`.
 
 ### GCode generation
 
-`src/lib/gcode/` is the intended home for GCode generation logic; the
-generation logic itself isn't implemented yet. What does exist is the
-firmware dialect extension point, in
-[`src/lib/gcode/firmware/`](src/lib/gcode/firmware/):
-[`FirmwareProfile`](src/lib/gcode/firmware/FirmwareProfile.ts) is an
-abstract base class, one subclass per `Firmware` value (`GrblProfile`,
-`KlipperProfile`, `MarlinProfile`, `CustomProfile`) - each currently just
-identifies itself via a `firmware` field, with no behavior yet.
-`getFirmwareProfile(firmware)` in
-[`src/lib/gcode/firmware/index.ts`](src/lib/gcode/firmware/index.ts) is the
-factory that resolves `MachineSettings.firmware` to its profile instance.
-When GCode generation is implemented, firmware-specific differences (e.g.
-command dialect quirks between Grbl/Klipper/Marlin) should become overridden
-methods on these subclasses rather than branching on `firmware` inline.
+GCode generation lives in [`src-tauri/src/gcode/`](src-tauri/src/gcode/)
+(mod, format, firmware, vectorize, coords, fill, font). The pipeline is
+hardcoded and kind-agnostic: it owns the structure (job start → pen down →
+draw → pen up → ... → job end), and never branches on `ObjectKind` or
+`PenLiftKind` — those are dispatched to the modules that own them.
+
+**Ownership boundaries** (the standing rule for extending the pipeline):
+- **Core pipeline** (`format.rs`) owns structure: kind-agnostic,
+  firmware-agnostic, never branches on `ObjectKind`/`PenLiftKind`. Adding
+  a firmware/pen-lift/object-kind = add a match arm + impl/function, core
+  pipeline unchanged.
+- **`FirmwareGcodeProfile` trait** (`firmware.rs`) owns firmware syntax:
+  accel setup strings, feed-rate format, servo command syntax. One impl
+  per `Firmware` value (Grbl/Klipper/Marlin/Custom), registered via
+  factory match on `MachineSettings.firmware`. Servo command syntax +
+  accel setup strings are unverified conventions — documented as such;
+  user must confirm against their controller. ZAxis pen lift (`G0 Z`) is
+  standard GCode, no verification needed.
+- **`PenLiftConfig`** (`machine.rs`) owns pen-lift content: the trait
+  dispatches pen up/down commands through it. `PenLiftKind::ZAxis` emits
+  `G0 Z{down}`/`G0 Z{up}`; `Servo` emits firmware-specific servo
+  commands; `Custom` requires user-supplied macros. Non-empty
+  `gcodeMacros.penDownCommand`/`penUpCommand` override the derived
+  default for any mechanism.
+- **`vectorize::object_to_outlines`** (`vectorize.rs`) owns kind-specific
+  outline generation: registered via exhaustive match on `ObjectKind`
+  (currently `Text` only; `Path`/`Image` future). Text vectorization uses
+  `rustybuzz` (full Harfbuzz shaping) + `ttf-parser` (outline extraction)
+  + `kurbo` (bezier flattening) — the standard Rust text→path stack
+  (same crates `usvg` uses internally), applied directly to
+  `DocumentObject` without an SVG layer.
+- **`fill::hatch_fill`** (`fill.rs`) owns fill-specific path generation:
+  `lyon_algorithms` hatch fill. Core branches on `object.fill` bool, not
+  on fill algorithm. `PenConfig` (nib size in mm) drives scan-line
+  spacing — `fill.rs` uses it as the interval.
+- **`GcodeMacros`** (on `MachineSettings`) owns user-level hooks: 7
+  hooks (`jobStart`/`jobEnd`/`beforePenDown`/`afterPenDown`/
+  `afterPenUp`/`toolChange`/`layerChange`) mapped to the vpype-gcode
+  structure. Non-empty macro = emitted verbatim at the hook point.
+
+**Coordinate convention**: axes-point-inward. All coordinates are
+positive within the bed, regardless of `OriginCorner` — `coords.rs`
+transforms object-space coordinates to bed-space based on origin corner
+(see the pinned coordinate-transform tests in `document.rs`). Coordinate
+precision is controlled by `gcode_coord_precision` (decimal places) on
+`MachineSettings`.
+
+**Toolchange future-proofing**: `DocumentObject.pen_id` (default 0)
+exists; the pipeline groups objects by `pen_id` and emits the
+`toolChange` macro between groups. No multi-pen UI exists yet — palette
+UI + per-pen macros deferred. The `pen_id` field + pipeline grouping +
+trait slot are ready for when it's needed.
+
+**Font handling**: system fonts load via `fontdb` (no bundled font) —
+same approach as Inkscape/vpype. `list_fonts` returns all system font
+families as `FontInfo` for the font picker in `ObjectPropertiesPanel`.
+`get_text_outlines` returns SVG path data strings per glyph for canvas
+WYSIWYG — the same outlines preview and export use, no `<text>`, no
+`@font-face`, no browser font rendering. `rustybuzz::ttf_parser` is the
+re-export used for outline extraction (not `ttf-parser` directly — version
+compat). `font_family` is a field on `ObjectKind::Text`. No font
+fallback (missing glyph → visible gap + warning, not silent skip).
+
+**Export flow**: `document.exportGcode` action (registered in
+[`src/lib/document/actions.ts`](src/lib/document/actions.ts)) opens a
+native save dialog via `tauri-plugin-dialog`, then calls the Rust
+`export_gcode` command with the file path. The Rust side reads the
+current `DocumentState`, runs the pipeline, and writes the `.gcode`
+file. `tauri-plugin-dialog` is registered in
+[`src-tauri/Cargo.toml`](src-tauri/Cargo.toml) and its save permission
+is declared in
+[`src-tauri/capabilities/default.json`](src-tauri/capabilities/default.json).
 
 ### UI components
 

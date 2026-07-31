@@ -6,3 +6,5 @@
  * handle their actions, only that they do.
  */
 import "@/lib/machine/actions";
+import "@/lib/document/actions";
+import "@/lib/editor/actions";

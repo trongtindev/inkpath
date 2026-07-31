@@ -1,12 +1,14 @@
-import type { SettingsErrorCode } from "./types";
+import type { SettingsErrorCode, DocumentErrorCode, GcodeErrorCode } from "./types";
 import { ERROR_MESSAGE_KEYS } from "./messages";
 
+export type KnownErrorCode = SettingsErrorCode | DocumentErrorCode | GcodeErrorCode;
+
 export interface AppError {
-  code: SettingsErrorCode;
+  code: KnownErrorCode;
   params: Record<string, string>;
 }
 
-function isSettingsErrorCode(value: unknown): value is SettingsErrorCode {
+function isKnownErrorCode(value: unknown): value is KnownErrorCode {
   return typeof value === "string" && value in ERROR_MESSAGE_KEYS;
 }
 
@@ -23,7 +25,7 @@ export function parseAppError(raw: unknown): AppError | null {
   if (typeof raw !== "object" || raw === null || !("code" in raw)) return null;
 
   const code = (raw as { code: unknown }).code;
-  if (!isSettingsErrorCode(code)) return null;
+  if (!isKnownErrorCode(code)) return null;
 
   const params = (raw as { params?: unknown }).params;
   return {

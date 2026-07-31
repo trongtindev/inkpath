@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Menubar,
@@ -9,9 +10,32 @@ import {
   MenubarTrigger,
 } from "@/components/ui/menubar";
 import { runAction } from "@/lib/actions/registry";
+import { useDocumentStore } from "@/lib/document/store";
 
 export function AppMenubar() {
   const { t } = useTranslation();
+  const canUndo = useDocumentStore((s) => s.canUndo);
+  const canRedo = useDocumentStore((s) => s.canRedo);
+  const bailToMark = useDocumentStore((s) => s.bailToMark);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        void bailToMark();
+        return;
+      }
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (e.key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        runAction("document.undo");
+      } else if ((e.key === "z" && e.shiftKey) || e.key === "y") {
+        e.preventDefault();
+        runAction("document.redo");
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [bailToMark]);
 
   return (
     <Menubar className="rounded-none border-x-0 border-t-0">
@@ -21,8 +45,25 @@ export function AppMenubar() {
           <MenubarItem>
             {t("menubar.importSvg")} <MenubarShortcut>⌘O</MenubarShortcut>
           </MenubarItem>
-          <MenubarItem>
+          <MenubarItem onSelect={() => runAction("document.exportGcode")}>
             {t("menubar.exportGcode")} <MenubarShortcut>⌘E</MenubarShortcut>
+          </MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
+      <MenubarMenu>
+        <MenubarTrigger>{t("menubar.edit")}</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem
+            disabled={!canUndo}
+            onSelect={() => runAction("document.undo")}
+          >
+            {t("menubar.undo")} <MenubarShortcut>⌘Z</MenubarShortcut>
+          </MenubarItem>
+          <MenubarItem
+            disabled={!canRedo}
+            onSelect={() => runAction("document.redo")}
+          >
+            {t("menubar.redo")} <MenubarShortcut>⌘⇧Z</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>

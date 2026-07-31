@@ -23,16 +23,16 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { translateKey } from "@/lib/i18n";
 import { setMachineSettings, useMachineSettings, useMachineSettingsUiStore } from "@/lib/machine/store";
-import { getFirmwareLabel, getOriginCornerLabel, useMachineOptions } from "@/lib/machine/options";
+import { getFirmwareLabel, getOriginCornerLabel, getPenLiftLabel, useMachineOptions } from "@/lib/machine/options";
 import { GCODE_MACRO_HOOK_FIELDS, GCODE_PEN_COMMAND_FIELDS } from "@/lib/machine/gcodeMacroFields";
-import type { Firmware, GcodeMacros, MachineSettings, OriginCorner } from "@/lib/machine/types";
+import type { Firmware, GcodeMacros, MachineSettings, OriginCorner, PenLiftKind } from "@/lib/machine/types";
 
 export function MachineSettingsDialog() {
   const { t } = useTranslation();
   const isOpen = useMachineSettingsUiStore((state) => state.isSettingsDialogOpen);
   const closeDialog = useMachineSettingsUiStore((state) => state.closeSettingsDialog);
   const settings = useMachineSettings();
-  const { originCorners, firmwares } = useMachineOptions();
+  const { originCorners, firmwares, penLifts } = useMachineOptions();
 
   const [formState, setFormState] = useState<MachineSettings>(settings);
 
@@ -67,6 +67,9 @@ export function MachineSettingsDialog() {
               <TabsTrigger value="general">{t("machine.dialog.tabs.general")}</TabsTrigger>
               <TabsTrigger value="firmware">{t("machine.dialog.tabs.firmware")}</TabsTrigger>
               <TabsTrigger value="macros">{t("machine.dialog.tabs.macros")}</TabsTrigger>
+              <TabsTrigger value="penLift">{t("machine.dialog.tabs.penLift")}</TabsTrigger>
+              <TabsTrigger value="pen">{t("machine.dialog.tabs.pen")}</TabsTrigger>
+              <TabsTrigger value="output">{t("machine.dialog.tabs.output")}</TabsTrigger>
             </TabsList>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-1">
@@ -115,6 +118,9 @@ export function MachineSettingsDialog() {
                     </SelectContent>
                   </Select>
                 </div>
+                <p className="col-span-2 text-sm text-muted-foreground">
+                  {translateKey(t, `machine.dialog.originCornerHelp.${formState.originCorner}`)}
+                </p>
                 <div className="grid gap-2">
                   <Label htmlFor="origin-offset-x">{t("machine.dialog.originOffsetX")}</Label>
                   <Input
@@ -138,6 +144,42 @@ export function MachineSettingsDialog() {
                   />
                 </div>
                 <p className="col-span-2 text-sm text-muted-foreground">{t("machine.dialog.originOffsetHelp")}</p>
+                <div className="grid gap-2">
+                  <Label htmlFor="travel-velocity">{t("machine.dialog.travelVelocity")}</Label>
+                  <Input
+                    id="travel-velocity"
+                    type="number"
+                    min={0}
+                    value={formState.travelVelocityMmS}
+                    onChange={(event) =>
+                      setFormState((prev) => ({ ...prev, travelVelocityMmS: Number(event.target.value) }))
+                    }
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="draw-velocity">{t("machine.dialog.drawVelocity")}</Label>
+                  <Input
+                    id="draw-velocity"
+                    type="number"
+                    min={0}
+                    value={formState.drawVelocityMmS}
+                    onChange={(event) =>
+                      setFormState((prev) => ({ ...prev, drawVelocityMmS: Number(event.target.value) }))
+                    }
+                  />
+                </div>
+                <div className="col-span-2 grid gap-2">
+                  <Label htmlFor="acceleration">{t("machine.dialog.acceleration")}</Label>
+                  <Input
+                    id="acceleration"
+                    type="number"
+                    min={0}
+                    value={formState.accelerationMmS2}
+                    onChange={(event) =>
+                      setFormState((prev) => ({ ...prev, accelerationMmS2: Number(event.target.value) }))
+                    }
+                  />
+                </div>
               </TabsContent>
 
               <TabsContent value="firmware" className="grid gap-2 py-4">
@@ -200,6 +242,200 @@ export function MachineSettingsDialog() {
                     />
                   </div>
                 ))}
+              </TabsContent>
+
+              <TabsContent value="penLift" className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="pen-lift-kind">{t("machine.dialog.penLift.kind")}</Label>
+                  <Select
+                    value={formState.penLift.kind}
+                    onValueChange={(value) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        penLift: { ...prev.penLift, kind: value as PenLiftKind },
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="pen-lift-kind" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {penLifts.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {getPenLiftLabel(t, value)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {formState.penLift.kind === "z-axis" && (
+                  <>
+                    <div className="grid gap-2">
+                      <Label htmlFor="z-down">{t("machine.dialog.penLift.zDown")}</Label>
+                      <Input
+                        id="z-down"
+                        type="number"
+                        value={formState.penLift.zDownMm}
+                        onChange={(event) =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            penLift: { ...prev.penLift, zDownMm: Number(event.target.value) },
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="z-up">{t("machine.dialog.penLift.zUp")}</Label>
+                      <Input
+                        id="z-up"
+                        type="number"
+                        value={formState.penLift.zUpMm}
+                        onChange={(event) =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            penLift: { ...prev.penLift, zUpMm: Number(event.target.value) },
+                          }))
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
+                {formState.penLift.kind === "servo" && (
+                  <>
+                    <div className="grid gap-2">
+                      <Label htmlFor="servo-pin">{t("machine.dialog.penLift.servoPin")}</Label>
+                      <Input
+                        id="servo-pin"
+                        type="number"
+                        value={formState.penLift.servoPin}
+                        onChange={(event) =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            penLift: { ...prev.penLift, servoPin: Number(event.target.value) },
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="servo-down-angle">{t("machine.dialog.penLift.servoDownAngle")}</Label>
+                      <Input
+                        id="servo-down-angle"
+                        type="number"
+                        value={formState.penLift.servoDownAngle}
+                        onChange={(event) =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            penLift: { ...prev.penLift, servoDownAngle: Number(event.target.value) },
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="servo-up-angle">{t("machine.dialog.penLift.servoUpAngle")}</Label>
+                      <Input
+                        id="servo-up-angle"
+                        type="number"
+                        value={formState.penLift.servoUpAngle}
+                        onChange={(event) =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            penLift: { ...prev.penLift, servoUpAngle: Number(event.target.value) },
+                          }))
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
+                {formState.penLift.kind === "custom" && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("machine.dialog.penLift.customNote")}
+                  </p>
+                )}
+              </TabsContent>
+
+              <TabsContent value="pen" className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="nib-size">{t("machine.dialog.pen.nibSize")}</Label>
+                  <Input
+                    id="nib-size"
+                    type="number"
+                    min={0}
+                    step={0.1}
+                    value={formState.pen.nibSizeMm}
+                    onChange={(event) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        pen: { ...prev.pen, nibSizeMm: Number(event.target.value) },
+                      }))
+                    }
+                  />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="output" className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="flatten-tolerance">{t("machine.dialog.output.flattenTolerance")}</Label>
+                  <Input
+                    id="flatten-tolerance"
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    value={formState.flattenToleranceMm}
+                    onChange={(event) =>
+                      setFormState((prev) => ({ ...prev, flattenToleranceMm: Number(event.target.value) }))
+                    }
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="gcode-precision">{t("machine.dialog.output.gcodeCoordPrecision")}</Label>
+                  <Input
+                    id="gcode-precision"
+                    type="number"
+                    min={0}
+                    value={formState.gcodeCoordPrecision}
+                    onChange={(event) =>
+                      setFormState((prev) => ({ ...prev, gcodeCoordPrecision: Number(event.target.value) }))
+                    }
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="default-text">{t("machine.dialog.output.defaultText")}</Label>
+                  <Input
+                    id="default-text"
+                    value={formState.defaultText}
+                    onChange={(event) =>
+                      setFormState((prev) => ({ ...prev, defaultText: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="default-font-size">{t("machine.dialog.output.defaultFontSizeMm")}</Label>
+                  <Input
+                    id="default-font-size"
+                    type="number"
+                    min={1}
+                    value={formState.defaultFontSizeMm}
+                    onChange={(event) =>
+                      setFormState((prev) => ({ ...prev, defaultFontSizeMm: Number(event.target.value) }))
+                    }
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="clone-offset">{t("machine.dialog.output.cloneOffsetMm")}</Label>
+                  <Input
+                    id="clone-offset"
+                    type="number"
+                    min={0}
+                    step={0.1}
+                    value={formState.cloneOffsetMm}
+                    onChange={(event) =>
+                      setFormState((prev) => ({ ...prev, cloneOffsetMm: Number(event.target.value) }))
+                    }
+                  />
+                </div>
               </TabsContent>
             </div>
           </Tabs>

@@ -3,11 +3,18 @@ import { useMachineSettings } from "@/lib/machine/store";
 import { useZoomPan } from "@/hooks/use-zoom-pan";
 import { CanvasGrid } from "./CanvasGrid";
 import { Ruler } from "./Ruler";
+import { OriginAxisGizmo } from "./OriginAxisGizmo";
+import { TextObjectNode } from "./objects/TextObjectNode";
+import { SelectionOverlay } from "./objects/SelectionOverlay";
+import { useDocumentStore } from "@/lib/document/store";
 
 const RULER_THICKNESS = 24;
 
 export function EditorCanvas() {
   const { bedWidthMm, bedHeightMm, originCorner, originOffsetXMm, originOffsetYMm } = useMachineSettings();
+  const objects = useDocumentStore((s) => s.objects);
+  const selectedId = useDocumentStore((s) => s.selectedId);
+  const setSelection = useDocumentStore((s) => s.setSelection);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [wrapperSize, setWrapperSize] = useState({ width: 0, height: 0 });
 
@@ -38,7 +45,9 @@ export function EditorCanvas() {
 
   const originX = originCorner.includes("right") ? bedWidthMm - originOffsetXMm : originOffsetXMm;
   const originY = originCorner.includes("front") ? bedHeightMm - originOffsetYMm : originOffsetYMm;
-  const originMarkerRadius = 4 / transform.k;
+
+  const selectedObject = objects.find((o) => o.id === selectedId) ?? null;
+  const selectedGroupRef = useRef<SVGGElement | null>(null);
 
   return (
     <div
@@ -65,7 +74,13 @@ export function EditorCanvas() {
         originOffsetMm={originOffsetYMm}
       />
       <div className="relative overflow-hidden bg-background">
-        <svg ref={svgRef} width="100%" height="100%" className="touch-none">
+        <svg
+          ref={svgRef}
+          width="100%"
+          height="100%"
+          className="touch-none"
+          onPointerDown={() => setSelection(null)}
+        >
           <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.k})`}>
             <CanvasGrid scale={transform.k} />
             <rect
@@ -78,7 +93,27 @@ export function EditorCanvas() {
               strokeWidth={2 / transform.k}
               strokeDasharray={`${4 / transform.k} ${4 / transform.k}`}
             />
-            <circle cx={originX} cy={originY} r={originMarkerRadius} fill="var(--primary)" />
+            <OriginAxisGizmo
+              originX={originX}
+              originY={originY}
+              originCorner={originCorner}
+              transform={transform}
+            />
+            {objects.map((obj) => (
+              <TextObjectNode
+                key={obj.id}
+                object={obj}
+                transform={transform}
+                externalRef={obj.id === selectedId ? selectedGroupRef : undefined}
+              />
+            ))}
+            {selectedObject && (
+              <SelectionOverlay
+                object={selectedObject}
+                transform={transform}
+                groupRef={selectedGroupRef}
+              />
+            )}
           </g>
         </svg>
       </div>

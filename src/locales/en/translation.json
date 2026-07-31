@@ -13,6 +13,9 @@
     "file": "File",
     "importSvg": "Import SVG",
     "exportGcode": "Export GCode",
+    "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
     "path": "Path",
     "pathSettings": "Path settings",
     "machine": "Machine",
@@ -26,7 +29,10 @@
       "tabs": {
         "general": "General",
         "firmware": "Firmware",
-        "macros": "GCode Macros"
+        "macros": "GCode Macros",
+        "penLift": "Pen lift",
+        "pen": "Pen",
+        "output": "Output"
       },
       "bedWidth": "Bed width (mm)",
       "bedHeight": "Bed height (mm)",
@@ -34,8 +40,36 @@
       "originOffsetX": "Origin offset X (mm)",
       "originOffsetY": "Origin offset Y (mm)",
       "originOffsetHelp": "Distance from the origin corner to the plotter's actual zero position, inward along each axis. Use a negative value (or one past the bed edge) if the plotter's zero sits outside the bed within a larger travel area.",
+      "originCornerHelp": {
+        "back-left": "Back-left: standard CNC, most pen plotters (Y+ toward front)",
+        "back-right": "Back-right: mirrored CNC (Y+ toward front)",
+        "front-left": "Front-left: Voron, Ender 3 (Y+ toward back)",
+        "front-right": "Front-right: mirrored Voron (Y+ toward back)"
+      },
       "firmware": "Firmware",
-      "customFirmwareRequired": "Required - Custom firmware has no built-in default for this command."
+      "customFirmwareRequired": "Required - Custom firmware has no built-in default for this command.",
+      "travelVelocity": "Travel velocity (mm/s)",
+      "drawVelocity": "Draw velocity (mm/s)",
+      "acceleration": "Acceleration (mm/s²)",
+      "penLift": {
+        "kind": "Pen lift mechanism",
+        "zDown": "Z down (mm)",
+        "zUp": "Z up (mm)",
+        "servoPin": "Servo pin",
+        "servoDownAngle": "Servo down angle",
+        "servoUpAngle": "Servo up angle",
+        "customNote": "Pen commands must be supplied in the Macros tab (penDownCommand/penUpCommand)."
+      },
+      "pen": {
+        "nibSize": "Nib size (mm)"
+      },
+      "output": {
+        "flattenTolerance": "Flatten tolerance (mm)",
+        "gcodeCoordPrecision": "GCode coordinate precision (decimals)",
+        "defaultText": "Default text",
+        "defaultFontSizeMm": "Default font size (mm)",
+        "cloneOffsetMm": "Clone offset (mm)"
+      }
     },
     "originCorner": {
       "back-left": "Back-left",
@@ -49,14 +83,19 @@
       "marlin": "Marlin",
       "custom": "Custom"
     },
+    "penLift": {
+      "z-axis": "Z-axis",
+      "servo": "Servo",
+      "custom": "Custom"
+    },
     "macros": {
       "penDownCommand": {
         "label": "Pen down command (override)",
-        "description": "Raw GCode that lowers the pen (e.g. a servo angle or Z move), overriding the firmware's built-in pen-down command."
+        "description": "Raw GCode that lowers the pen. Overrides the command derived from the Pen lift setting. Required when Pen lift is set to Custom."
       },
       "penUpCommand": {
         "label": "Pen up command (override)",
-        "description": "Raw GCode that raises the pen, overriding the firmware's built-in pen-up command."
+        "description": "Raw GCode that raises the pen. Overrides the command derived from the Pen lift setting. Required when Pen lift is set to Custom."
       },
       "jobStart": {
         "label": "Job start",
@@ -86,6 +125,44 @@
     "settings-read-failed": "Couldn't read the settings file.",
     "settings-dir-create-failed": "Couldn't create the settings folder.",
     "settings-serialize-failed": "Couldn't prepare settings to save.",
-    "settings-write-failed": "Couldn't write the settings file."
+    "settings-write-failed": "Couldn't write the settings file.",
+    "object-not-found": "Object not found",
+    "invalid-font-size": "Invalid font size (must be greater than 0)",
+    "font-load-failed": "Font loading failed",
+    "glyph-outline-failed": "Glyph outline extraction failed",
+    "missing-pen-commands": "Pen commands are required (set Pen lift to Z-Axis/Servo, or fill penDownCommand/penUpCommand in Macros)",
+    "gcode-write-failed": "Failed to write GCode file"
+  },
+  "document": {
+    "objectKind": {
+      "text": "Text"
+    }
+  },
+  "editor": {
+    "toolbar": {
+      "select": "Select tool",
+      "addText": "Add text",
+      "undo": "Undo",
+      "redo": "Redo",
+      "export": "Export GCode"
+    },
+    "export": {
+      "success": "GCode exported",
+      "fileFilterName": "GCode"
+    },
+    "panel": {
+      "objectList": "Objects",
+      "properties": "Properties",
+      "emptyState": "No objects yet. Use the Add-Text tool to place one."
+    },
+    "properties": {
+      "fontFamily": "Font family",
+      "content": "Content",
+      "fontSizeMm": "Font size (mm)",
+      "pen": "Pen",
+      "penLabel": "Pen {{index}}",
+      "fill": "Fill",
+      "hatchAngle": "Hatch angle (°)"
+    }
   }
 }
