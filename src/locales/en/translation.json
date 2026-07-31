@@ -21,7 +21,8 @@
     "machine": "Machine",
     "machineSettings": "Machine settings",
     "connectPlotter": "Connect plotter",
-    "preferences": "Preferences"
+    "preferences": "Preferences",
+    "pageSetup": "Page Setup"
   },
   "machine": {
     "dialog": {
@@ -132,7 +133,8 @@
     "font-load-failed": "Font loading failed",
     "glyph-outline-failed": "Glyph outline extraction failed",
     "missing-pen-commands": "Pen commands are required (set Pen lift to Z-Axis/Servo, or fill penDownCommand/penUpCommand in Macros)",
-    "gcode-write-failed": "Failed to write GCode file"
+    "gcode-write-failed": "Failed to write GCode file",
+    "image-read-failed": "Couldn't read the image file"
   },
   "preferences": {
     "dialog": {
@@ -152,6 +154,23 @@
     "editor": {
       "autoCenterOnSelect": "Auto-center on selection",
       "autoCenterOnSelectHelp": "When enabled, clicking an object in the object list pans the editor view to center on it."
+    }
+  },
+  "pageSetup": {
+    "dialog": {
+      "title": "Page Setup",
+      "description": "Configure the editor canvas and reference overlays.",
+      "tabs": {
+        "overlay": "Overlay"
+      }
+    },
+    "overlay": {
+      "addImage": "Add image",
+      "empty": "No overlay images. Click \"Add image\" to add one.",
+      "imageLabel": "Image {{index}}",
+      "width": "Width (mm)",
+      "height": "Height (mm)",
+      "opacity": "Opacity"
     }
   },
   "document": {

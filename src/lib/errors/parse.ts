@@ -1,7 +1,7 @@
-import type { SettingsErrorCode, DocumentErrorCode, GcodeErrorCode } from "./types";
+import type { SettingsErrorCode, DocumentErrorCode, GcodeErrorCode, OverlayErrorCode } from "./types";
 import { ERROR_MESSAGE_KEYS } from "./messages";
 
-export type KnownErrorCode = SettingsErrorCode | DocumentErrorCode | GcodeErrorCode;
+export type KnownErrorCode = SettingsErrorCode | DocumentErrorCode | GcodeErrorCode | OverlayErrorCode;
 
 export interface AppError {
   code: KnownErrorCode;

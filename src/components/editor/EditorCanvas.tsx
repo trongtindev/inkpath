@@ -8,6 +8,8 @@ import { TextObjectNode } from "./objects/TextObjectNode";
 import { SelectionOverlay } from "./objects/SelectionOverlay";
 import { useDocumentStore } from "@/lib/document/store";
 import { usePreferencesUiStore } from "@/lib/preferences/store";
+import { useOverlayStore } from "@/lib/overlay/store";
+import { OverlayImageNode } from "./objects/OverlayImageNode";
 
 const RULER_THICKNESS = 24;
 
@@ -52,6 +54,8 @@ export function EditorCanvas() {
     if (!obj) return;
     centerOn(obj.xMm, obj.yMm);
   }, [centerNonce, selectedId, objects, centerOn]);
+
+  const overlayImages = useOverlayStore((s) => s.images);
 
   const originX = originCorner.includes("right") ? bedWidthMm - originOffsetXMm : originOffsetXMm;
   const originY = originCorner.includes("front") ? bedHeightMm - originOffsetYMm : originOffsetYMm;
@@ -109,6 +113,13 @@ export function EditorCanvas() {
               originCorner={originCorner}
               transform={transform}
             />
+            {overlayImages.map((img) => (
+              <OverlayImageNode
+                key={img.id}
+                image={img}
+                transform={transform}
+              />
+            ))}
             {objects.map((obj) => (
               <TextObjectNode
                 key={obj.id}

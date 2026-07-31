@@ -7,6 +7,7 @@
 export type ActionId =
   | "machine.openSettings"
   | "preferences.open"
+  | "pageSetup.open"
   | "tools.addText"
   | "document.exportGcode"
   | "document.undo"

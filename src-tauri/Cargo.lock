@@ -2017,6 +2017,7 @@ dependencies = [
 name = "inkpath"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "fontdb",
  "kurbo",
  "lyon_algorithms",

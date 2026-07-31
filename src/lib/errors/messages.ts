@@ -1,6 +1,6 @@
-import type { SettingsErrorCode, DocumentErrorCode, GcodeErrorCode } from "./types";
+import type { SettingsErrorCode, DocumentErrorCode, GcodeErrorCode, OverlayErrorCode } from "./types";
 
-export type AppErrorCode = SettingsErrorCode | DocumentErrorCode | GcodeErrorCode;
+export type AppErrorCode = SettingsErrorCode | DocumentErrorCode | GcodeErrorCode | OverlayErrorCode;
 
 export const ERROR_MESSAGE_KEYS: Record<AppErrorCode, string> = {
   "config-dir-resolve-failed": "errors.config-dir-resolve-failed",
@@ -14,4 +14,5 @@ export const ERROR_MESSAGE_KEYS: Record<AppErrorCode, string> = {
   "glyph-outline-failed": "errors.glyph-outline-failed",
   "missing-pen-commands": "errors.missing-pen-commands",
   "gcode-write-failed": "errors.gcode-write-failed",
+  "image-read-failed": "errors.image-read-failed",
 };

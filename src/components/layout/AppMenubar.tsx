@@ -49,6 +49,9 @@ export function AppMenubar() {
             {t("menubar.exportGcode")} <MenubarShortcut>⌘E</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
+          <MenubarItem onSelect={() => runAction("pageSetup.open")}>
+            {t("menubar.pageSetup")}
+          </MenubarItem>
           <MenubarItem onSelect={() => runAction("preferences.open")}>
             {t("menubar.preferences")}
           </MenubarItem>

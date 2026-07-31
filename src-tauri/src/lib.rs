@@ -7,6 +7,7 @@ mod editor;
 mod error;
 mod gcode;
 mod machine;
+mod overlay;
 mod settings;
 
 fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
@@ -48,6 +49,8 @@ pub fn run() {
             gcode::export_gcode,
             gcode::vectorize::get_text_outlines,
             gcode::font::list_fonts,
+            overlay::overlay_error_codes,
+            overlay::read_image_file,
         ])
         .setup(|app| {
             app.manage(Mutex::new(document::DocumentState::default()));
