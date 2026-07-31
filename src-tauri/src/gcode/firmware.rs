@@ -27,6 +27,18 @@ pub trait FirmwareGcodeProfile: Send + Sync {
     fn default_tool_change_command(&self, _pen_id: u32) -> Option<String> {
         None
     }
+    /// Firmware-specific marker emitted before an object's first path, so the
+    /// controller can track/skip individual objects at the machine. `index` is
+    /// the 0-based object position in the job; `name` is a short description.
+    /// Returns `None` when the firmware has no native exclude-object support.
+    fn exclude_object_start(&self, _index: u32, _name: &str) -> Option<String> {
+        None
+    }
+    /// Firmware-specific marker emitted after an object's last path. Returns
+    /// `None` when the firmware has no native exclude-object support.
+    fn exclude_object_end(&self) -> Option<String> {
+        None
+    }
 }
 
 pub struct GrblProfile;
@@ -85,6 +97,12 @@ impl FirmwareGcodeProfile for MarlinProfile {
             super::format::format_coord(mm_s2, precision)
         ))
     }
+    fn exclude_object_start(&self, index: u32, _name: &str) -> Option<String> {
+        Some(format!("M486 T{}", index))
+    }
+    fn exclude_object_end(&self) -> Option<String> {
+        Some("M486 T-1".to_string())
+    }
 }
 
 pub struct KlipperProfile;
@@ -114,6 +132,12 @@ impl FirmwareGcodeProfile for KlipperProfile {
             "SET_VELOCITY_LIMIT ACCEL={}\n",
             super::format::format_coord(mm_s2, precision)
         ))
+    }
+    fn exclude_object_start(&self, _index: u32, name: &str) -> Option<String> {
+        Some(format!("EXCLUDE_OBJECT_START NAME={}", name))
+    }
+    fn exclude_object_end(&self) -> Option<String> {
+        Some("EXCLUDE_OBJECT_END".to_string())
     }
 }
 

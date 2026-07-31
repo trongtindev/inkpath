@@ -64,6 +64,15 @@ impl Default for Firmware {
 
 impl Firmware {
     pub const ALL: [Firmware; 4] = [Firmware::Grbl, Firmware::Klipper, Firmware::Marlin, Firmware::Custom];
+
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Firmware::Grbl => "grbl",
+            Firmware::Klipper => "klipper",
+            Firmware::Marlin => "marlin",
+            Firmware::Custom => "custom",
+        }
+    }
 }
 
 /// How the pen is lifted off the page. Separate from `Firmware` because the

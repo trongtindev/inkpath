@@ -48,6 +48,25 @@ pub struct DocumentObject {
     pub kind: ObjectKind,
 }
 
+impl DocumentObject {
+    /// Short human-readable description for GCode comments and the object
+    /// list header. Truncates long text content to keep comments readable.
+    pub fn display_name(&self) -> String {
+        match &self.kind {
+            ObjectKind::Text { content, .. } => {
+                let trimmed = content.trim();
+                const MAX_LEN: usize = 40;
+                if trimmed.chars().count() <= MAX_LEN {
+                    trimmed.to_string()
+                } else {
+                    let truncated: String = trimmed.chars().take(MAX_LEN).collect();
+                    format!("{truncated}…")
+                }
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentSnapshot {
