@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useMachineSettings } from "@/lib/machine/store";
 import { useOverlayStore } from "@/lib/overlay/store";
 import { readImageFile } from "@/generated/commands";
+import { OVERLAY_DEFAULT_OPACITY, OVERLAY_FIT_RATIO } from "@/lib/editor/canvas-constants";
 import type { OverlayImage } from "@/lib/overlay/types";
 import { OverlayImageCard } from "./OverlayImageCard";
 
@@ -39,10 +40,10 @@ export function OverlayTab() {
       let widthMm: number;
       let heightMm: number;
       if (aspect > bedAspect) {
-        widthMm = bedWidthMm * 0.8;
+        widthMm = bedWidthMm * OVERLAY_FIT_RATIO;
         heightMm = widthMm / aspect;
       } else {
-        heightMm = bedHeightMm * 0.8;
+        heightMm = bedHeightMm * OVERLAY_FIT_RATIO;
         widthMm = heightMm * aspect;
       }
 
@@ -52,7 +53,7 @@ export function OverlayTab() {
         yMm: (bedHeightMm - heightMm) / 2,
         widthMm,
         heightMm,
-        opacity: 0.5,
+        opacity: OVERLAY_DEFAULT_OPACITY,
         srcUrl: dataUrl,
       };
       addImage(overlay);

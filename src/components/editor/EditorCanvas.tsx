@@ -12,8 +12,14 @@ import { useDocumentStore } from "@/lib/document/store";
 import { usePreferencesUiStore } from "@/lib/preferences/store";
 import { useOverlayStore } from "@/lib/overlay/store";
 import { OverlayImageNode } from "./objects/OverlayImageNode";
-
-const RULER_THICKNESS = 24;
+import {
+  RULER_THICKNESS_PX,
+  BED_BORDER_STROKE_WIDTH,
+  BED_BORDER_DASH,
+  PAGE_BORDER_STROKE_WIDTH,
+  PAGE_BORDER_DASH,
+  PAGE_BORDER_OPACITY,
+} from "@/lib/editor/canvas-constants";
 
 export function EditorCanvas() {
   const { bedWidthMm, bedHeightMm, originCorner, originOffsetXMm, originOffsetYMm } = useMachineSettings();
@@ -40,8 +46,8 @@ export function EditorCanvas() {
     return () => observer.disconnect();
   }, []);
 
-  const canvasWidth = Math.max(wrapperSize.width - RULER_THICKNESS, 0);
-  const canvasHeight = Math.max(wrapperSize.height - RULER_THICKNESS, 0);
+  const canvasWidth = Math.max(wrapperSize.width - RULER_THICKNESS_PX, 0);
+  const canvasHeight = Math.max(wrapperSize.height - RULER_THICKNESS_PX, 0);
 
   const { svgRef, transform, centerOn } = useZoomPan({
     contentWidth: bedWidthMm,
@@ -87,7 +93,7 @@ export function EditorCanvas() {
         orientation="horizontal"
         transform={transform}
         length={canvasWidth}
-        thickness={RULER_THICKNESS}
+        thickness={RULER_THICKNESS_PX}
         bedSizeMm={bedWidthMm}
         originCorner={originCorner}
         originOffsetMm={originOffsetXMm}
@@ -96,7 +102,7 @@ export function EditorCanvas() {
         orientation="vertical"
         transform={transform}
         length={canvasHeight}
-        thickness={RULER_THICKNESS}
+        thickness={RULER_THICKNESS_PX}
         bedSizeMm={bedHeightMm}
         originCorner={originCorner}
         originOffsetMm={originOffsetYMm}
@@ -118,8 +124,8 @@ export function EditorCanvas() {
               height={bedHeightMm}
               fill="none"
               stroke="var(--foreground)"
-              strokeWidth={2 / transform.k}
-              strokeDasharray={`${4 / transform.k} ${4 / transform.k}`}
+              strokeWidth={BED_BORDER_STROKE_WIDTH / transform.k}
+              strokeDasharray={`${BED_BORDER_DASH[0] / transform.k} ${BED_BORDER_DASH[1] / transform.k}`}
             />
             <OriginAxisGizmo
               originX={originX}
@@ -135,9 +141,9 @@ export function EditorCanvas() {
                 height={pageDims.heightMm}
                 fill="none"
                 stroke="var(--primary)"
-                strokeWidth={1.5 / transform.k}
-                strokeDasharray={`${6 / transform.k} ${3 / transform.k}`}
-                opacity={0.5}
+                strokeWidth={PAGE_BORDER_STROKE_WIDTH / transform.k}
+                strokeDasharray={`${PAGE_BORDER_DASH[0] / transform.k} ${PAGE_BORDER_DASH[1] / transform.k}`}
+                opacity={PAGE_BORDER_OPACITY}
               />
             )}
             {overlayImages.map((img) => (

@@ -1,6 +1,13 @@
 import { getTicks, pickStepMm } from "@/lib/editor/ticks";
 import type { ZoomTransform } from "@/hooks/use-zoom-pan";
 import type { OriginCorner } from "@/lib/machine/types";
+import {
+  RULER_TICK_LENGTH_PX,
+  RULER_TICK_STROKE_WIDTH,
+  RULER_FONT_SIZE_PX,
+  RULER_TEXT_X_OFFSET_PX,
+  RULER_TEXT_Y_OFFSET_PX,
+} from "@/lib/editor/canvas-constants";
 
 interface RulerProps {
   orientation: "horizontal" | "vertical";
@@ -48,15 +55,15 @@ export function Ruler({
         const label = Number((flip ? bedSizeMm - tick - originOffsetMm : tick - originOffsetMm).toFixed(4));
         return orientation === "horizontal" ? (
           <g key={tick}>
-            <line x1={pos} y1={thickness} x2={pos} y2={thickness - 8} stroke="currentColor" strokeWidth={1} />
-            <text x={pos + 2} y={thickness - 10} fontSize={9} fill="currentColor">
+            <line x1={pos} y1={thickness} x2={pos} y2={thickness - RULER_TICK_LENGTH_PX} stroke="currentColor" strokeWidth={RULER_TICK_STROKE_WIDTH} />
+            <text x={pos + RULER_TEXT_X_OFFSET_PX} y={thickness - RULER_TEXT_Y_OFFSET_PX} fontSize={RULER_FONT_SIZE_PX} fill="currentColor">
               {label}
             </text>
           </g>
         ) : (
           <g key={tick}>
-            <line x1={thickness} y1={pos} x2={thickness - 8} y2={pos} stroke="currentColor" strokeWidth={1} />
-            <text x={thickness - 10} y={pos - 2} fontSize={9} fill="currentColor" textAnchor="end">
+            <line x1={thickness} y1={pos} x2={thickness - RULER_TICK_LENGTH_PX} y2={pos} stroke="currentColor" strokeWidth={RULER_TICK_STROKE_WIDTH} />
+            <text x={thickness - RULER_TEXT_Y_OFFSET_PX} y={pos - RULER_TEXT_X_OFFSET_PX} fontSize={RULER_FONT_SIZE_PX} fill="currentColor" textAnchor="end">
               {label}
             </text>
           </g>

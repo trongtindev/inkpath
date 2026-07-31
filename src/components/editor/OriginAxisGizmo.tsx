@@ -1,5 +1,11 @@
 import type { ZoomTransform } from "@/hooks/use-zoom-pan";
 import type { OriginCorner } from "@/lib/machine/types";
+import {
+  ORIGIN_AXIS_LENGTH_MM,
+  ORIGIN_AXIS_STROKE_WIDTH,
+  ORIGIN_DOT_RADIUS_MM,
+  ORIGIN_ARROW_HEAD_MM,
+} from "@/lib/editor/canvas-constants";
 
 interface OriginAxisGizmoProps {
   originX: number;
@@ -28,10 +34,10 @@ interface OriginAxisGizmoProps {
  * | FrontRight | left | up (toward back) |
  */
 export function OriginAxisGizmo({ originX, originY, originCorner, transform }: OriginAxisGizmoProps) {
-  const length = 12 / transform.k;
-  const strokeWidth = 1.5 / transform.k;
-  const dotRadius = 4 / transform.k;
-  const arrowHead = 4 / transform.k;
+  const length = ORIGIN_AXIS_LENGTH_MM / transform.k;
+  const strokeWidth = ORIGIN_AXIS_STROKE_WIDTH / transform.k;
+  const dotRadius = ORIGIN_DOT_RADIUS_MM / transform.k;
+  const arrowHead = ORIGIN_ARROW_HEAD_MM / transform.k;
 
   const xDir = originCorner.includes("right") ? -1 : 1;
   // Y+ points toward front (down in canvas) for back corners, toward back

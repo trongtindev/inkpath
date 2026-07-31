@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDocumentStore } from "@/lib/document/store";
 import { getTextOutlinesCached } from "@/lib/gcode/textOutlines";
 import { useObjectDrag } from "@/hooks/use-object-drag";
+import { TEXT_STROKE_WIDTH, OUTLINE_DEBOUNCE_MS } from "@/lib/editor/canvas-constants";
 import type { DocumentObject } from "@/lib/document/types";
 import type { ZoomTransform } from "@/hooks/use-zoom-pan";
 
@@ -47,7 +48,7 @@ export function TextObjectNode({ object, transform, externalRef }: TextObjectNod
           console.error("Failed to get text outlines", err);
           setOutlines([]);
         });
-    }, 300);
+    }, OUTLINE_DEBOUNCE_MS);
     return () => clearTimeout(handle);
   }, [kind?.content, kind?.fontFamily, kind?.fontSizeMm]);
 
@@ -95,7 +96,7 @@ export function TextObjectNode({ object, transform, externalRef }: TextObjectNod
             d={d}
             fill={object.fill ? "var(--foreground)" : "none"}
             stroke={object.fill ? "none" : "var(--foreground)"}
-            strokeWidth={object.fill ? 0 : 0.2 / transform.k}
+            strokeWidth={object.fill ? 0 : TEXT_STROKE_WIDTH / transform.k}
             pointerEvents="all"
           />
         ))}

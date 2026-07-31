@@ -642,3 +642,23 @@ passes data as props; the child owns its own hooks and handlers. This
 keeps the shell readable, makes each concern independently testable,
 and stops the parent from re-rendering when only one child's state
 changes.
+
+### No magic numbers in code
+
+Every stroke width, dash length, opacity, debounce timeout, fit ratio,
+font size, tick length, pixel thickness, or similar literal that appears
+in JSX or component logic is a named constant from a dedicated constants
+module, never an inline number. Canvas visual values live in
+[`src/lib/editor/canvas-constants.ts`](src/lib/editor/canvas-constants.ts),
+organized by the component that uses each value (bed border, page
+border, grid, origin gizmo, selection overlay, text outline, ruler,
+overlay placement). Scale-invariant values (stroke widths, dash lengths)
+are stored in bed-mm and divided by `transform.k` at the use site so
+they stay constant on screen regardless of zoom level. Any other domain
+that accumulates its own literals (GCode pipeline, document logic, etc.)
+gets its own `constants.ts` / `constants.rs` following the same pattern.
+Adding a new visual or domain value means adding it to the constants
+module and importing it, not typing a number into JSX or logic. The one
+exception is Tailwind class strings like `grid-cols-[24px_1fr]` —
+Tailwind's JIT needs static class strings, so the literal stays in the
+class but must match the imported constant (e.g. `RULER_THICKNESS_PX`).

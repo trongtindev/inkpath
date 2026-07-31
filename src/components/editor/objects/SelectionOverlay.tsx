@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import type { DocumentObject } from "@/lib/document/types";
 import type { ZoomTransform } from "@/hooks/use-zoom-pan";
+import {
+  SELECTION_PADDING_MM,
+  SELECTION_STROKE_WIDTH,
+  SELECTION_DASH,
+} from "@/lib/editor/canvas-constants";
 
 interface SelectionOverlayProps {
   object: DocumentObject;
@@ -34,8 +39,8 @@ export function SelectionOverlay({ object, transform, groupRef }: SelectionOverl
 
   if (!bbox) return null;
 
-  const padding = 1 / transform.k;
-  const strokeWidth = 1 / transform.k;
+  const padding = SELECTION_PADDING_MM / transform.k;
+  const strokeWidth = SELECTION_STROKE_WIDTH / transform.k;
 
   return (
     <rect
@@ -46,7 +51,7 @@ export function SelectionOverlay({ object, transform, groupRef }: SelectionOverl
       fill="none"
       stroke="var(--primary)"
       strokeWidth={strokeWidth}
-      strokeDasharray={`${4 / transform.k} ${2 / transform.k}`}
+      strokeDasharray={`${SELECTION_DASH[0] / transform.k} ${SELECTION_DASH[1] / transform.k}`}
       pointerEvents="none"
     />
   );
