@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# tauri-typegen's regeneration-skip cache (src/generated/*.ts are committed,
+# this isn't - see CLAUDE.md's "Generated TypeScript bindings" section)
+.typecache
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

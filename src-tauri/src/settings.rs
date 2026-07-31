@@ -1,24 +1,26 @@
 use std::path::PathBuf;
 
+use crate::machine::MachineSettings;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
-use crate::machine::MachineSettings;
+const SETTINGS_FILE_NAME: &str = "settings.json";
 
 /// Current on-disk schema version. Bump this and add a migration arm in
-/// `migrate_value` whenever `AppSettings` changes shape in a way older
-/// files can't just be defaulted into (renamed/removed/restructured
+/// `migrate_value` below whenever `AppSettings` changes shape in a way
+/// older files can't just be defaulted into (renamed/removed/restructured
 /// fields). Purely additive fields don't need a bump - `#[serde(default)]`
 /// on the struct already resolves those.
-const CURRENT_SCHEMA_VERSION: u32 = 1;
-
-const SETTINGS_FILE_NAME: &str = "settings.json";
+pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 
 /// App-wide preferences, persisted to disk and shared across features.
 /// Other features add their own preference sections here as fields (each
 /// should have a sensible `Default` so older settings files on disk
-/// resolve cleanly instead of failing to parse).
+/// resolve cleanly instead of failing to parse). The frontend's
+/// `AppSettings` type (`src/lib/settings/types.ts`) is generated from this
+/// struct rather than hand-mirrored - see AGENTS.md's "Generated
+/// TypeScript bindings".
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AppSettings {

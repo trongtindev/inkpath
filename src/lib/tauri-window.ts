@@ -1,18 +1,4 @@
-import { isTauri } from "@/lib/platform";
-
-let windowModule: typeof import("@tauri-apps/api/window") | null = null;
-
-async function loadWindowModule() {
-  if (!windowModule) {
-    windowModule = await import("@tauri-apps/api/window");
-  }
-  return windowModule;
-}
-
-async function getAppWindow() {
-  const mod = await loadWindowModule();
-  return mod.getCurrentWindow();
-}
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export interface AppWindowState {
   isMaximized: boolean;
@@ -20,8 +6,7 @@ export interface AppWindowState {
 }
 
 export async function getAppWindowState(): Promise<AppWindowState> {
-  if (!isTauri()) return { isMaximized: false, isFullscreen: false };
-  const appWindow = await getAppWindow();
+  const appWindow = getCurrentWindow();
   const [isMaximized, isFullscreen] = await Promise.all([
     appWindow.isMaximized(),
     appWindow.isFullscreen(),
@@ -30,14 +15,11 @@ export async function getAppWindowState(): Promise<AppWindowState> {
 }
 
 export async function minimizeWindow(): Promise<void> {
-  if (!isTauri()) return;
-  const appWindow = await getAppWindow();
-  await appWindow.minimize();
+  await getCurrentWindow().minimize();
 }
 
 export async function toggleMaximizeWindow(): Promise<void> {
-  if (!isTauri()) return;
-  const appWindow = await getAppWindow();
+  const appWindow = getCurrentWindow();
 
   if (await appWindow.isFullscreen()) {
     await appWindow.setFullscreen(false);
@@ -48,15 +30,11 @@ export async function toggleMaximizeWindow(): Promise<void> {
 }
 
 export async function closeWindow(): Promise<void> {
-  if (!isTauri()) return;
-  const appWindow = await getAppWindow();
-  await appWindow.close();
+  await getCurrentWindow().close();
 }
 
 export async function onAppWindowChanged(onChange: () => void): Promise<() => void> {
-  if (!isTauri()) return () => {};
-
-  const appWindow = await getAppWindow();
+  const appWindow = getCurrentWindow();
   const unlistenResize = await appWindow.onResized(() => onChange());
   const unlistenFocus = await appWindow.onFocusChanged(({ payload: focused }) => {
     if (focused) onChange();

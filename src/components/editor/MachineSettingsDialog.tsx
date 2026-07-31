@@ -18,26 +18,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { setMachineSettings, useMachineSettings, useMachineSettingsUiStore } from "@/lib/machine/store";
+import { useMachineOptions } from "@/lib/machine/options";
 import type { Firmware, OriginCorner } from "@/lib/machine/types";
-
-const ORIGIN_CORNER_OPTIONS: { value: OriginCorner; label: string }[] = [
-  { value: "back-left", label: "Back-left" },
-  { value: "back-right", label: "Back-right" },
-  { value: "front-left", label: "Front-left" },
-  { value: "front-right", label: "Front-right" },
-];
-
-const FIRMWARE_OPTIONS: { value: Firmware; label: string }[] = [
-  { value: "grbl", label: "Grbl" },
-  { value: "klipper", label: "Klipper" },
-  { value: "marlin", label: "Marlin" },
-  { value: "custom", label: "Custom" },
-];
 
 export function MachineSettingsDialog() {
   const isOpen = useMachineSettingsUiStore((state) => state.isSettingsDialogOpen);
   const closeDialog = useMachineSettingsUiStore((state) => state.closeSettingsDialog);
   const settings = useMachineSettings();
+  const { originCorners, firmwares } = useMachineOptions();
 
   const [bedWidthMm, setBedWidthMm] = useState(settings.bedWidthMm);
   const [bedHeightMm, setBedHeightMm] = useState(settings.bedHeightMm);
@@ -107,7 +95,7 @@ export function MachineSettingsDialog() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {ORIGIN_CORNER_OPTIONS.map((option) => (
+                  {originCorners.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>
@@ -145,7 +133,7 @@ export function MachineSettingsDialog() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {FIRMWARE_OPTIONS.map((option) => (
+                  {firmwares.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>

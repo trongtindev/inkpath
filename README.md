@@ -1,8 +1,7 @@
 # InkPath
 
-GCode generator for pen plotter machines. Cross-platform: packaged as a desktop
-app with [Tauri](https://tauri.app), and the same frontend also runs as a
-plain web app in the browser.
+GCode generator for pen plotter machines. A native desktop app built with
+[Tauri](https://tauri.app) — there is no standalone web deployment.
 
 ## Stack
 
@@ -18,24 +17,17 @@ pnpm install
 
 # Desktop app (opens a native window)
 pnpm dev
-
-# Web only, in a regular browser
-pnpm frontend:dev
 ```
 
-Native-only features (native file dialogs, filesystem, serial port access to
-the plotter) are gated behind `isTauri()` in [`src/lib/platform.ts`](src/lib/platform.ts)
-and fall back to web equivalents (file download, Web Serial API) when running
-outside the Tauri shell.
+`pnpm frontend:dev` runs the Vite dev server on its own for quick UI/layout
+iteration, but the app won't fully boot outside the Tauri shell — settings
+are loaded via real Tauri IPC calls (`src/lib/settings/store.ts`), which
+aren't available in a plain browser tab.
 
 ## Build
 
 ```bash
-# Web build
-pnpm build
-
-# Desktop installers/binaries
-pnpm tauri build
+pnpm build          # Desktop installers/binaries (alias for `tauri build`)
 ```
 
 ## Recommended IDE Setup

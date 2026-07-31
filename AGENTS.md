@@ -4,11 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-InkPath is a GCode generator for pen plotter machines. It's a single frontend
-codebase (React + TypeScript) that ships two ways: wrapped in Tauri v2 as a
-native desktop app, and built standalone as a plain web app. Native-only
-capabilities (filesystem, serial port to the plotter, native dialogs) must
-degrade gracefully in the browser build.
+InkPath is a GCode generator for pen plotter machines. It's a native desktop
+app only, wrapped in Tauri v2 (React + TypeScript frontend, Rust backend) —
+there is no supported standalone web build/deployment. Settings/prefs are
+resolved via real Tauri IPC calls (`src/lib/settings/store.ts`), so the app
+requires the Tauri shell to boot; it does not run stand-alone in a plain
+browser tab.
 
 ## Commands
 
@@ -20,16 +21,18 @@ pnpm install
 # Desktop app (opens native window via Tauri; runs Vite dev server underneath)
 pnpm dev
 
-# Frontend only, in a regular browser — no Rust/Tauri involved
+# Frontend only, in a regular browser — UI/layout iteration only: there's no
+# Tauri IPC outside the Tauri shell, so settings never boot and BootGate
+# never leaves its loading state. Not a supported way to run the app.
 pnpm frontend:dev
 
-# Web build (tsc typecheck + vite build) -> dist/
+# Frontend build (tsc typecheck + vite build) -> dist/, bundled into the
+# Tauri app by `pnpm build` below. Not a deployable artifact on its own.
 pnpm frontend:build
 
 # Desktop installers/binaries
 pnpm build          # alias for `tauri build`
 
-# Preview the web build
 pnpm frontend:preview
 ```
 
@@ -48,6 +51,29 @@ repo. Whenever a code change adds, removes, or changes something AGENTS.md
 documents (commands, architecture, conventions, workflows), update
 AGENTS.md in the same change — do not leave it to drift out of sync with
 the code.
+
+## Clean up after a refactor, in the same change
+
+When a change moves logic somewhere else, splits a file, or replaces one
+mechanism with another, finish the job: delete what's no longer used
+(functions, files, exports, comments referencing the old approach) rather
+than leaving it alongside the replacement "just in case." A stale copy of
+something is worse than no copy — it's a second, silently-drifting source
+of the same logic, exactly what ["No hardcoded copies of shared/derived
+data"](#no-hardcoded-copies-of-sharedderived-data) below is about. Before
+considering a refactor done, grep for the old name/import path to confirm
+nothing still points at it, and check the file you just edited doesn't
+still contain a leftover value/helper that belongs in whatever new module
+you just created for it (e.g. a default value left behind in a `types.ts`
+after the type it went with was split out).
+
+This applies to docs and comments too, not just code: once a feature or
+mechanism is removed, stop mentioning it anywhere unless the user
+explicitly asks for a migration note. Don't leave "there's no X anymore"
+or "used to be Y" asides in AGENTS.md or comments to explain an absence —
+describe the current design only. A sentence explaining what's no longer
+there is still a trace of the old approach, just inverted, and it rots the
+same way a leftover comment does.
 
 ## Architecture
 
@@ -95,17 +121,47 @@ feature's own `actions.ts`, add the import to `bootstrap.ts`, and reference
 it by id from wherever it's triggered rather than importing the feature's
 store or module into the caller.
 
-### Web/desktop duality
+### No hardcoded copies of shared/derived data
 
-The entire app is one React codebase. Whether native features are available
-is decided at runtime, not at build time: [`src/lib/platform.ts`](src/lib/platform.ts)
-exports `isTauri()`, which checks for `__TAURI_INTERNALS__` on `window`. Any
-code touching native APIs must branch on this and provide a web fallback
-(e.g. native file dialogs -> browser file download, serial port -> Web
-Serial API). See [`src/lib/tauri-window.ts`](src/lib/tauri-window.ts) for the
-pattern: every exported function checks `isTauri()` first and no-ops (or
-returns a default) otherwise, and the Tauri window API is dynamically
-`import()`ed so it's never pulled into the web bundle path.
+If a value, type, or derived list (option lists for a `<Select>`, lookup
+tables, constants a Rust type also knows about) is needed in more than one
+place, or mirrors something already defined elsewhere (especially on the
+Rust side), it gets one canonical definition in a dedicated module under
+`src/lib/<domain>/` (e.g. [`src/lib/machine/options.ts`](src/lib/machine/options.ts)),
+not copy-pasted or re-declared inline in whichever component happens to
+need it first. Concretely:
+
+- Types/shapes that exist on the Rust side are generated into
+  `src/generated/` and re-exported, never hand-declared a second time in
+  TypeScript — see "Generated TypeScript bindings" below.
+- Frontend-only derived data over those generated unions (e.g. the
+  `value`/`label` pairs a `<Select>` needs) lives in one `options.ts` /
+  `constants.ts` per domain, typed so the compiler enforces coverage of
+  every variant (a `Record<SomeUnion, string>` won't compile if a variant's
+  missing), and every consumer imports from there.
+
+This is the same reasoning as the action pipeline above (ownership
+shouldn't spread to whichever caller needs it first), applied to data
+instead of behavior.
+
+### Model absence explicitly - never assume, never paper over
+
+If a value genuinely might not exist yet (not loaded, failed to load,
+optional by nature), its type must say so (`T | null`, not `T` with a
+non-null assertion `!` bolted on at every call site) and every place that
+needs the value must handle the absent case explicitly - either a real
+branch, or a guard that throws a clear error naming what wasn't ready.
+Don't reach for a fallback/default value to make the "might be missing"
+case go away instead: that hides a real failure behind output that looks
+successful, which is worse than an error, because whoever's downstream
+(the user, another feature) has no way to tell the difference. See
+`settings/store.ts`: `settings` is `AppSettings | null` until `boot()`
+resolves, and `useAppSettings()`/`getAppSettings()` throw rather than
+assert non-null if called too early or after a failed boot - `BootGate` is
+what turns "not ready yet" into a loading state and "failed to load" into
+a retryable error state (see "App settings/prefs and boot" below), not a
+silent default - a failed boot is always a real error, never something to
+swallow with fake settings the user never chose.
 
 ### Custom window chrome
 
@@ -113,9 +169,11 @@ The Tauri window has native OS decorations turned off
 (`window.set_decorations(false)` in [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs)).
 [`AppTitleBar`](src/components/layout/AppTitleBar.tsx) + [`WindowControls`](src/components/layout/WindowControls.tsx)
 implement the replacement titlebar/min-max-close controls, driven by
-[`use-window-state.ts`](src/hooks/use-window-state.ts) and `tauri-window.ts`.
-`WindowControls` only renders when `isTauri()` — the web build has no window
-chrome to manage. Tauri capabilities/permissions for the main window
+[`use-window-state.ts`](src/hooks/use-window-state.ts) and
+[`tauri-window.ts`](src/lib/tauri-window.ts), which call the real
+`@tauri-apps/api/window` APIs directly — no runtime check gating this,
+since InkPath is native-only (see "What this is" above). Tauri
+capabilities/permissions for the main window
 (close/minimize/toggle-maximize/start-dragging) are declared in
 [`src-tauri/capabilities/default.json`](src-tauri/capabilities/default.json);
 new Tauri commands or window permissions need to be added there.
@@ -139,39 +197,46 @@ at.
 ### App settings/prefs and boot
 
 App-wide preferences live in [`src/lib/settings/`](src/lib/settings/):
-`types.ts` defines the `AppSettings` shape, `store.ts` is a Zustand store
-exposing `boot()`, `useAppSettings()`, `useBootStatus()`, and
+`types.ts` re-exports the generated `AppSettings` shape (see "Generated
+TypeScript bindings" below — it's not hand-declared), `store.ts` is a
+Zustand store exposing `boot()`, `useAppSettings()`, `useBootStatus()`, and
 `setAppSettings()`. This is the sync layer through which all persisted,
 cross-feature state flows — see "State ownership" above. A feature that
-needs a globally-persisted setting adds a field to `AppSettings` (with a
-default) and a matching field on the Rust struct, rather than inventing a
-new persistence mechanism or reaching for localStorage directly.
+needs a globally-persisted setting adds a field to the Rust `AppSettings`
+struct (with a default), rebuilds once to regenerate the frontend type,
+rather than inventing a new persistence mechanism, reaching for
+localStorage directly, or hand-declaring the field's TS type.
 
-On the Tauri desktop build, settings are resolved and persisted in Rust
+Settings are resolved and persisted entirely in Rust
 ([`src-tauri/src/settings.rs`](src-tauri/src/settings.rs)) as
-`<app config dir>/settings.json`, not in localStorage — Rust is the source
-of truth here, not a cache in front of frontend state. The schema is
+`<app config dir>/settings.json` — Rust is the source of truth, the
+frontend only ever holds a read-through copy (see "State ownership"
+above): `store.ts`'s `boot()` either succeeds with real settings or
+surfaces a real error, never something to paper over with fake settings
+the user never chose. The schema is
 versioned (`schema_version` / `CURRENT_SCHEMA_VERSION`): `migrate_value`
 walks a raw JSON value forward version-by-version before it's deserialized,
 and anything that still fails to parse (corrupt file, wrong types, a
 version with no migration path) falls back to `AppSettings::default()`
-rather than failing boot. Add a new migration arm there — not a rename in
-place — when a future field change needs more than `#[serde(default)]` to
-resolve safely from an older file. In the browser build (no Rust runtime),
-`resolveWebSettings` in `store.ts` is the equivalent fallback-to-defaults
-step against localStorage; it's intentionally simpler (no multi-version
-migration) since only one schema version exists so far.
+rather than failing boot — a corrupt-on-disk `settings.json` the app itself
+wrote is low-stakes to reset. Add a new migration arm there — not a rename
+in place — when a future field change needs more than `#[serde(default)]`
+to resolve safely from an older file.
 
 On startup, [`BootGate`](src/components/layout/BootGate.tsx) (wrapped
 around the main content in `App.tsx`, inside `AppShell` so the titlebar/menu
-stay usable while booting) calls the store's `boot()`, which on Tauri
-invokes the Rust `boot` command (migrates + normalizes the on-disk file)
-followed by `get_settings`, and on web reads/normalizes localStorage.
-`BootGate` renders a loading spinner until settings resolve, then renders
-its children. New Tauri settings commands go through
-`tauri::generate_handler!` in [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs);
-they don't need capability entries in `default.json` since that ACL only
-gates plugin-provided commands, not app-defined ones.
+stay usable while booting) calls the store's `boot()`, which invokes the
+Rust `boot` command (migrates + normalizes the on-disk file) followed by
+`get_settings`. `BootGate` renders a loading spinner while `useBootStatus()`
+is `"loading"`, and — if that IPC call throws for any reason — a retryable
+error state instead of falling back to default settings the user never
+chose; only `"ready"` renders `BootGate`'s children. `useAppSettings()`/
+`useMachineSettings()` are only safe to call from within those children,
+since `settings` is `null` until boot succeeds. New Tauri settings commands
+go through `tauri::generate_handler!` in
+[`src-tauri/src/lib.rs`](src-tauri/src/lib.rs); they don't need capability
+entries in `default.json` since that ACL only gates plugin-provided
+commands, not app-defined ones.
 
 ### Machine settings
 
@@ -179,26 +244,84 @@ Machine config (bed width/height in mm, origin corner, an origin offset in
 mm, and firmware; default origin is back-left with zero offset, default
 firmware is Grbl) is backend state: the
 `MachineSettings`/`OriginCorner`/`Firmware` types live
-in [`src-tauri/src/machine.rs`](src-tauri/src/machine.rs) and are embedded as
-the `machine` field on `AppSettings`, persisted and migrated by the settings
-engine above. [`src/lib/machine/store.ts`](src/lib/machine/store.ts) is a
-thin read/write view over that — `useMachineSettings()` reads
-`AppSettings.machine` from the settings store, `setMachineSettings()` writes
-it back through `setAppSettings()` — plus a separate, non-persisted Zustand
-store (`useMachineSettingsUiStore`) that owns only the settings dialog's
+in [`src-tauri/src/machine.rs`](src-tauri/src/machine.rs) and are embedded
+as the `machine` field on `AppSettings`
+([`src-tauri/src/settings.rs`](src-tauri/src/settings.rs)), persisted and
+migrated by the settings engine above.
+[`src/lib/machine/store.ts`](src/lib/machine/store.ts) is a thin read/write
+view over that — `useMachineSettings()` reads `AppSettings.machine` from
+the settings store, `setMachineSettings()` writes it back through
+`setAppSettings()` — plus a separate, non-persisted Zustand store
+(`useMachineSettingsUiStore`) that owns only the settings dialog's
 open/closed state
 ([`MachineSettingsDialog`](src/components/editor/MachineSettingsDialog.tsx)).
-Types are mirrored by hand between [`src/lib/machine/types.ts`](src/lib/machine/types.ts)
-and `machine.rs` (camelCase JSON on the wire via `#[serde(rename_all)]`);
-keep the two in sync when either changes. `originOffsetXMm`/`originOffsetYMm`
+[`src/lib/machine/types.ts`](src/lib/machine/types.ts) re-exports
+`OriginCorner`/`Firmware`/`MachineSettings` generated from `machine.rs`
+rather than hand-declaring them (pure type re-exports only — no runtime
+values in this file).
+`MachineSettingsDialog`'s dropdowns get their option lists (value +
+display label) from the Rust `machine_options` command
+([`src-tauri/src/machine.rs`](src-tauri/src/machine.rs)), which pairs each
+`OriginCorner`/`Firmware` variant with its label via `OriginCorner::ALL`/
+`Firmware::ALL` and `.label()` - adding a variant there is the only place
+that needs to change, rather than a hand-typed `Record<OriginCorner, string>`
+on the frontend that could silently miss one.
+[`src/lib/machine/options.ts`](src/lib/machine/options.ts) fetches this
+once via a Zustand store (`useMachineOptionsStore`), gated by `BootGate`
+the same way as app settings, and exposes it through `useMachineOptions()`
+- the one place any new consumer imports the option lists from rather than
+redeclaring its own copy. `originOffsetXMm`/`originOffsetYMm`
 are measured in mm from `originCorner`, inward along each axis, to the
 plotter's actual physical zero — for machines whose travel area is larger
 than the bed, this lets the origin sit away from (including outside) the bed
 rect; both `EditorCanvas` and `Ruler` account for the offset when placing
 the origin marker and tick labels. This backend-owns-state /
 frontend-owns-UI split is the pattern for future domain state — see "State
-ownership" above — not a per-domain Zustand+localStorage store like this
-one used to be.
+ownership" above.
+
+### Generated TypeScript bindings
+
+Rust is the source of truth for any type or Tauri command signature the
+frontend also needs to know about — never hand-declare a TS type/union
+that mirrors a `#[derive(Serialize/Deserialize)]` Rust type, and never
+hand-write an `invoke("command_name", ...)` call. Both are generated into
+[`src/generated/`](src/generated/) (`types.ts`, `commands.ts`, `index.ts`),
+committed (not gitignored, except `.typecache`). Whoever changes a Rust
+type/command that affects them must rebuild once (`pnpm dev` or
+`cargo build` in `src-tauri` both trigger it) and commit the diff in the
+same change, the same discipline as keeping AGENTS.md current (above).
+
+Generation comes from [tauri-typegen](https://crates.io/crates/tauri-typegen),
+wired into [`src-tauri/build.rs`](src-tauri/build.rs) via
+`tauri_typegen::BuildSystem::generate_at_build_time()`, which runs
+automatically on every `cargo build`/`pnpm dev`/`pnpm build` and only
+regenerates when the relevant Rust source actually changed (cached via
+`src/generated/.typecache`). Config lives under `plugins.typegen` in
+[`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json) (`projectPath`/
+`outputPath` are relative to `src-tauri/`, not the repo root). `types.ts`
+covers types referenced by `#[tauri::command]` functions (e.g.
+`MachineSettings`, `AppSettings`); `commands.ts` gives each command a typed
+async wrapper (`getSettings()`, `saveSettings(params)`, etc.) with
+`AppHandle`/`Window`/`State` params correctly dropped from the frontend
+signature, since Tauri injects those at the runtime boundary rather than
+the JS caller supplying them.
+
+**Enum variant renames need per-variant `#[serde(rename = "...")]`, not
+`#[serde(rename_all = ...)]`.** tauri-typegen's plain-TypeScript generator
+(`"validationLibrary": "none"`, what this project uses) doesn't apply
+`rename_all`'s PascalCase→other-case conversion to enum variants — it
+emits the raw Rust variant name instead, which silently produces a union
+type that doesn't match what serde actually puts on the wire. `OriginCorner`
+and `Firmware` in [`src-tauri/src/machine.rs`](src-tauri/src/machine.rs)
+work around this with an explicit `#[serde(rename = "...")]` on every
+variant (see the comment there); its test module has a regression test
+(`origin_corner_serializes_to_kebab_case`/`firmware_serializes_to_lowercase`)
+that fails if this regresses. Any new serialized enum whose frontend type
+comes from `src/generated/` needs the same per-variant treatment — diff
+`src/generated/types.ts` after adding one to make sure the union values
+actually match the `#[serde(rename)]`s, don't assume `rename_all` "just
+works" here the way it does for struct fields (which this bug doesn't
+affect).
 
 ### GCode generation
 

@@ -1,5 +1,4 @@
 import { PenTool } from "lucide-react";
-import { isTauri } from "@/lib/platform";
 import { WindowControls } from "./WindowControls";
 
 export function AppTitleBar() {
@@ -9,7 +8,7 @@ export function AppTitleBar() {
         <PenTool className="size-4 shrink-0 text-muted-foreground" />
         <span className="text-xs font-semibold tracking-tight">InkPath</span>
       </div>
-      {isTauri() && <WindowControls />}
+      <WindowControls />
     </header>
   );
 }

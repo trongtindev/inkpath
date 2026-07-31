@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isTauri } from "@/lib/platform";
 import { type AppWindowState, getAppWindowState, onAppWindowChanged } from "@/lib/tauri-window";
 
 export function useWindowState() {
@@ -10,7 +9,6 @@ export function useWindowState() {
   const mountedRef = useRef(true);
 
   const refresh = useCallback(async () => {
-    if (!isTauri()) return;
     try {
       const next = await getAppWindowState();
       if (mountedRef.current) setState(next);

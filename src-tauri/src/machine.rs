@@ -1,13 +1,24 @@
 use serde::{Deserialize, Serialize};
 
-/// Which corner of the bed is GCode origin (0, 0). Mirrors the frontend
-/// union type in `src/lib/machine/types.ts` - keep the two in sync.
+/// Which corner of the bed is GCode origin (0, 0). The frontend never
+/// hand-declares this union - `src/lib/machine/types.ts` re-exports the
+/// generated binding in `src/generated/` (see AGENTS.md's "Generated
+/// TypeScript bindings"), so this enum is the sole source of truth.
+// Each variant has an explicit `#[serde(rename)]` rather than a single
+// `#[serde(rename_all = "kebab-case")]`: tauri-typegen's vanilla-TS
+// generator doesn't apply rename_all's PascalCase->kebab-case conversion
+// to enum variants (only explicit per-variant rename), so the generated
+// union in src/generated/types.ts would otherwise silently drift from the
+// actual wire values and break deserialization.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
 pub enum OriginCorner {
+    #[serde(rename = "back-left")]
     BackLeft,
+    #[serde(rename = "back-right")]
     BackRight,
+    #[serde(rename = "front-left")]
     FrontLeft,
+    #[serde(rename = "front-right")]
     FrontRight,
 }
 
@@ -17,17 +28,40 @@ impl Default for OriginCorner {
     }
 }
 
-/// Which GCode dialect the plotter's controller speaks. Mirrors the
-/// frontend union type in `src/lib/machine/types.ts` - keep the two in
-/// sync. Each variant has a corresponding profile class on the frontend
-/// (`src/lib/gcode/firmware/`) that future GCode generation dispatches to
-/// for firmware-specific overrides.
+impl OriginCorner {
+    pub const ALL: [OriginCorner; 4] = [
+        OriginCorner::BackLeft,
+        OriginCorner::BackRight,
+        OriginCorner::FrontLeft,
+        OriginCorner::FrontRight,
+    ];
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            OriginCorner::BackLeft => "Back-left",
+            OriginCorner::BackRight => "Back-right",
+            OriginCorner::FrontLeft => "Front-left",
+            OriginCorner::FrontRight => "Front-right",
+        }
+    }
+}
+
+/// Which GCode dialect the plotter's controller speaks. The frontend union
+/// type is generated from this enum (see the module doc comment on
+/// `OriginCorner` above for the mechanism). Each variant has a corresponding
+/// profile class on the frontend (`src/lib/gcode/firmware/`) that future
+/// GCode generation dispatches to for firmware-specific overrides.
+// See the comment on `OriginCorner` above for why each variant has an
+// explicit rename instead of `#[serde(rename_all = "kebab-case")]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
 pub enum Firmware {
+    #[serde(rename = "grbl")]
     Grbl,
+    #[serde(rename = "klipper")]
     Klipper,
+    #[serde(rename = "marlin")]
     Marlin,
+    #[serde(rename = "custom")]
     Custom,
 }
 
@@ -37,9 +71,22 @@ impl Default for Firmware {
     }
 }
 
+impl Firmware {
+    pub const ALL: [Firmware; 4] = [Firmware::Grbl, Firmware::Klipper, Firmware::Marlin, Firmware::Custom];
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            Firmware::Grbl => "Grbl",
+            Firmware::Klipper => "Klipper",
+            Firmware::Marlin => "Marlin",
+            Firmware::Custom => "Custom",
+        }
+    }
+}
+
 /// Plotter bed configuration. Owned by the backend as part of `AppSettings`
-/// (see `settings.rs`) - the frontend only holds a read-through view of
-/// this plus its own settings-dialog open/closed UI state.
+/// - the frontend only holds a read-through view of this plus its own
+/// settings-dialog open/closed UI state.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MachineSettings {
@@ -66,5 +113,80 @@ impl Default for MachineSettings {
             origin_offset_y_mm: 0.0,
             firmware: Firmware::default(),
         }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OriginCornerOption {
+    pub value: OriginCorner,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FirmwareOption {
+    pub value: Firmware,
+    pub label: String,
+}
+
+/// Option lists for the `MachineSettingsDialog` dropdowns. Rust owns the
+/// display label alongside the value it labels - rather than the frontend
+/// hand-declaring its own `Record<OriginCorner, string>` that could drift
+/// from this enum - so adding/removing a variant here is the only place
+/// that needs to change; `src/lib/machine/options.ts` just renders whatever
+/// this returns.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MachineOptions {
+    pub origin_corners: Vec<OriginCornerOption>,
+    pub firmwares: Vec<FirmwareOption>,
+}
+
+#[tauri::command]
+pub fn machine_options() -> MachineOptions {
+    MachineOptions {
+        origin_corners: OriginCorner::ALL
+            .iter()
+            .map(|value| OriginCornerOption { value: *value, label: value.label().to_string() })
+            .collect(),
+        firmwares: Firmware::ALL
+            .iter()
+            .map(|value| FirmwareOption { value: *value, label: value.label().to_string() })
+            .collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Locks in the exact wire values the frontend's generated `OriginCorner`/
+    /// `Firmware` unions must match. Guards against reintroducing
+    /// `#[serde(rename_all = "kebab-case")]` in place of the per-variant
+    /// renames above, which would silently desync src/generated/types.ts
+    /// from what's actually sent over the wire (see the comment on
+    /// `OriginCorner`).
+    #[test]
+    fn origin_corner_serializes_to_kebab_case() {
+        assert_eq!(serde_json::to_string(&OriginCorner::BackLeft).unwrap(), "\"back-left\"");
+        assert_eq!(serde_json::to_string(&OriginCorner::BackRight).unwrap(), "\"back-right\"");
+        assert_eq!(serde_json::to_string(&OriginCorner::FrontLeft).unwrap(), "\"front-left\"");
+        assert_eq!(serde_json::to_string(&OriginCorner::FrontRight).unwrap(), "\"front-right\"");
+    }
+
+    #[test]
+    fn firmware_serializes_to_lowercase() {
+        assert_eq!(serde_json::to_string(&Firmware::Grbl).unwrap(), "\"grbl\"");
+        assert_eq!(serde_json::to_string(&Firmware::Klipper).unwrap(), "\"klipper\"");
+        assert_eq!(serde_json::to_string(&Firmware::Marlin).unwrap(), "\"marlin\"");
+        assert_eq!(serde_json::to_string(&Firmware::Custom).unwrap(), "\"custom\"");
+    }
+
+    #[test]
+    fn machine_options_covers_every_variant_with_a_label() {
+        let options = machine_options();
+        assert_eq!(options.origin_corners.len(), OriginCorner::ALL.len());
+        assert_eq!(options.firmwares.len(), Firmware::ALL.len());
+        assert!(options.origin_corners.iter().all(|o| !o.label.is_empty()));
+        assert!(options.firmwares.iter().all(|f| !f.label.is_empty()));
     }
 }

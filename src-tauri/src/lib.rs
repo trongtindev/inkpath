@@ -18,6 +18,7 @@ pub fn run() {
             settings::boot,
             settings::get_settings,
             settings::save_settings,
+            machine::machine_options,
         ])
         .setup(|app| {
             let window = app
