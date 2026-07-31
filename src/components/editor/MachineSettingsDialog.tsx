@@ -299,6 +299,20 @@ export function MachineSettingsDialog() {
                         }
                       />
                     </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="z-offset">{t("machine.dialog.penLift.zOffset")}</Label>
+                      <Input
+                        id="z-offset"
+                        type="number"
+                        value={formState.penLift.zOffsetMm}
+                        onChange={(event) =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            penLift: { ...prev.penLift, zOffsetMm: Number(event.target.value) },
+                          }))
+                        }
+                      />
+                    </div>
                   </>
                 )}
 

@@ -35,7 +35,7 @@ impl FirmwareGcodeProfile for GrblProfile {
         match pen_lift.kind {
             PenLiftKind::ZAxis => Some(format!(
                 "G0 Z{}",
-                super::format::format_coord(pen_lift.z_down_mm, precision)
+                super::format::format_coord(pen_lift.z_down_mm + pen_lift.z_offset_mm, precision)
             )),
             PenLiftKind::Servo => Some(format!("M3 S{}", servo_angle_to_speed(pen_lift.servo_down_angle))),
             PenLiftKind::Custom => None,
@@ -45,7 +45,7 @@ impl FirmwareGcodeProfile for GrblProfile {
         match pen_lift.kind {
             PenLiftKind::ZAxis => Some(format!(
                 "G0 Z{}",
-                super::format::format_coord(pen_lift.z_up_mm, precision)
+                super::format::format_coord(pen_lift.z_up_mm + pen_lift.z_offset_mm, precision)
             )),
             PenLiftKind::Servo => Some("M5".to_string()),
             PenLiftKind::Custom => None,
@@ -61,7 +61,7 @@ pub struct MarlinProfile;
 impl FirmwareGcodeProfile for MarlinProfile {
     fn pen_down_command(&self, pen_lift: &PenLiftConfig, _precision: usize) -> Option<String> {
         match pen_lift.kind {
-            PenLiftKind::ZAxis => Some(format!("G0 Z{}", super::format::format_coord(pen_lift.z_down_mm, _precision))),
+            PenLiftKind::ZAxis => Some(format!("G0 Z{}", super::format::format_coord(pen_lift.z_down_mm + pen_lift.z_offset_mm, _precision))),
             PenLiftKind::Servo => Some(format!(
                 "M280 P{} S{}",
                 pen_lift.servo_pin, pen_lift.servo_down_angle
@@ -71,7 +71,7 @@ impl FirmwareGcodeProfile for MarlinProfile {
     }
     fn pen_up_command(&self, pen_lift: &PenLiftConfig, _precision: usize) -> Option<String> {
         match pen_lift.kind {
-            PenLiftKind::ZAxis => Some(format!("G0 Z{}", super::format::format_coord(pen_lift.z_up_mm, _precision))),
+            PenLiftKind::ZAxis => Some(format!("G0 Z{}", super::format::format_coord(pen_lift.z_up_mm + pen_lift.z_offset_mm, _precision))),
             PenLiftKind::Servo => Some(format!(
                 "M280 P{} S{}",
                 pen_lift.servo_pin, pen_lift.servo_up_angle
@@ -91,7 +91,7 @@ pub struct KlipperProfile;
 impl FirmwareGcodeProfile for KlipperProfile {
     fn pen_down_command(&self, pen_lift: &PenLiftConfig, _precision: usize) -> Option<String> {
         match pen_lift.kind {
-            PenLiftKind::ZAxis => Some(format!("G0 Z{}", super::format::format_coord(pen_lift.z_down_mm, _precision))),
+            PenLiftKind::ZAxis => Some(format!("G0 Z{}", super::format::format_coord(pen_lift.z_down_mm + pen_lift.z_offset_mm, _precision))),
             PenLiftKind::Servo => Some(format!(
                 "SET_SERVO SERVO=pen ANGLE={}",
                 pen_lift.servo_down_angle
@@ -101,7 +101,7 @@ impl FirmwareGcodeProfile for KlipperProfile {
     }
     fn pen_up_command(&self, pen_lift: &PenLiftConfig, _precision: usize) -> Option<String> {
         match pen_lift.kind {
-            PenLiftKind::ZAxis => Some(format!("G0 Z{}", super::format::format_coord(pen_lift.z_up_mm, _precision))),
+            PenLiftKind::ZAxis => Some(format!("G0 Z{}", super::format::format_coord(pen_lift.z_up_mm + pen_lift.z_offset_mm, _precision))),
             PenLiftKind::Servo => Some(format!(
                 "SET_SERVO SERVO=pen ANGLE={}",
                 pen_lift.servo_up_angle

@@ -57,6 +57,7 @@
         "kind": "Pen lift mechanism",
         "zDown": "Z down (mm)",
         "zUp": "Z up (mm)",
+        "zOffset": "Z offset (mm)",
         "servoPin": "Servo pin",
         "servoDownAngle": "Servo down angle",
         "servoUpAngle": "Servo up angle",

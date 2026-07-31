@@ -114,6 +114,11 @@ pub struct PenLiftConfig {
     pub kind: PenLiftKind,
     pub z_down_mm: f64,
     pub z_up_mm: f64,
+    /// Added to both `z_down_mm` and `z_up_mm` when emitting ZAxis pen-lift
+    /// commands. Lets the user shift the entire Z range without retuning
+    /// `z_down_mm`/`z_up_mm` individually (e.g. a bed-leveling offset or
+    /// a toolholder height difference).
+    pub z_offset_mm: f64,
     pub servo_pin: u32,
     pub servo_down_angle: f64,
     pub servo_up_angle: f64,
@@ -125,6 +130,7 @@ impl Default for PenLiftConfig {
             kind: PenLiftKind::ZAxis,
             z_down_mm: 0.0,
             z_up_mm: 5.0,
+            z_offset_mm: 0.0,
             servo_pin: 0,
             servo_down_angle: 90.0,
             servo_up_angle: 0.0,

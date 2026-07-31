@@ -277,6 +277,7 @@ mod tests {
         assert_eq!(settings.machine.pen_lift.kind, crate::machine::PenLiftKind::ZAxis);
         assert_eq!(settings.machine.pen_lift.z_down_mm, 0.0);
         assert_eq!(settings.machine.pen_lift.z_up_mm, 5.0);
+        assert_eq!(settings.machine.pen_lift.z_offset_mm, 0.0);
         assert_eq!(settings.machine.pen.nib_size_mm, 0.5);
         assert_eq!(settings.machine.flatten_tolerance_mm, 0.05);
         assert_eq!(settings.machine.gcode_coord_precision, 3);
