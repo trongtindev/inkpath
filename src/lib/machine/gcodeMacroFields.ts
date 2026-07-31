@@ -1,38 +1,42 @@
 import type { GcodeMacros } from "@/lib/machine/types";
 
+/**
+ * `label`/`description` are i18n keys (under `machine.macros.*` in
+ * `src/locales/en/translation.json`), not literal text - `t()` them at the
+ * call site (`MachineSettingsDialog`) rather than rendering the value
+ * directly.
+ */
 export const GCODE_PEN_COMMAND_FIELDS = {
   penDownCommand: {
-    label: "Pen down command (override)",
-    description:
-      "Raw GCode that lowers the pen (e.g. a servo angle or Z move), overriding the firmware's built-in pen-down command.",
+    label: "machine.macros.penDownCommand.label",
+    description: "machine.macros.penDownCommand.description",
   },
   penUpCommand: {
-    label: "Pen up command (override)",
-    description:
-      "Raw GCode that raises the pen, overriding the firmware's built-in pen-up command.",
+    label: "machine.macros.penUpCommand.label",
+    description: "machine.macros.penUpCommand.description",
   },
 } satisfies Record<"penDownCommand" | "penUpCommand", { label: string; description: string }>;
 
 export const GCODE_MACRO_HOOK_FIELDS = {
   jobStart: {
-    label: "Job start",
-    description: "Runs once, after homing, before the first move.",
+    label: "machine.macros.jobStart.label",
+    description: "machine.macros.jobStart.description",
   },
   jobEnd: {
-    label: "Job end",
-    description: "Runs once, after the last move, before the program ends.",
+    label: "machine.macros.jobEnd.label",
+    description: "machine.macros.jobEnd.description",
   },
   beforePenDown: {
-    label: "Before pen down",
-    description: "Runs before each pen-down move, before a path starts drawing.",
+    label: "machine.macros.beforePenDown.label",
+    description: "machine.macros.beforePenDown.description",
   },
   afterPenUp: {
-    label: "After pen up",
-    description: "Runs after each pen-up move, before traveling to the next path.",
+    label: "machine.macros.afterPenUp.label",
+    description: "machine.macros.afterPenUp.description",
   },
   toolChange: {
-    label: "Tool / pen change",
-    description: "Runs when switching pens or colors (e.g. pause for a manual swap).",
+    label: "machine.macros.toolChange.label",
+    description: "machine.macros.toolChange.description",
   },
 } satisfies Record<
   Exclude<keyof GcodeMacros, keyof typeof GCODE_PEN_COMMAND_FIELDS>,

@@ -1,22 +1,30 @@
 import { useEffect, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAppSettingsStore, useBootStatus } from "@/lib/settings/store";
-import { useMachineOptionsStore, useMachineOptionsStatus } from "@/lib/machine/options";
+import { useAppSettingsErrorMessage, useAppSettingsStore, useBootStatus } from "@/lib/settings/store";
+import {
+  useMachineOptionsErrorMessage,
+  useMachineOptionsStatus,
+  useMachineOptionsStore,
+} from "@/lib/machine/options";
 
 /**
  * Gates its children until app-wide settings/prefs (Rust `boot` +
- * `get_settings`) and machine option labels (Rust `machine_options`) have
- * both loaded. Renders a loading state in the meantime rather than letting
+ * `get_settings`) and machine options (Rust `machine_options`) have both
+ * loaded. Renders a loading state in the meantime rather than letting
  * features read either before they're resolved, and a retryable error
  * state if either load fails - failure is never papered over with default
- * settings/labels the user never chose (see `boot()` in
+ * settings/options the user never chose (see `boot()` in
  * `src/lib/settings/store.ts` and `load()` in `src/lib/machine/options.ts`).
  */
 export function BootGate({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const settingsStatus = useBootStatus();
+  const settingsErrorMessage = useAppSettingsErrorMessage();
   const bootSettings = useAppSettingsStore((state) => state.boot);
   const optionsStatus = useMachineOptionsStatus();
+  const optionsErrorMessage = useMachineOptionsErrorMessage();
   const loadOptions = useMachineOptionsStore((state) => state.load);
 
   useEffect(() => {
@@ -28,7 +36,9 @@ export function BootGate({ children }: { children: ReactNode }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <AlertTriangle className="size-6 text-destructive" />
-        <p className="text-sm text-muted-foreground">Failed to load settings.</p>
+        <p className="text-sm text-muted-foreground">
+          {settingsErrorMessage ?? optionsErrorMessage ?? t("errors.unknown")}
+        </p>
         <Button
           variant="outline"
           onClick={() => {
@@ -36,7 +46,7 @@ export function BootGate({ children }: { children: ReactNode }) {
             void loadOptions();
           }}
         >
-          Retry
+          {t("common.retry")}
         </Button>
       </div>
     );

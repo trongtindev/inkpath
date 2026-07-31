@@ -35,15 +35,6 @@ impl OriginCorner {
         OriginCorner::FrontLeft,
         OriginCorner::FrontRight,
     ];
-
-    pub fn label(&self) -> &'static str {
-        match self {
-            OriginCorner::BackLeft => "Back-left",
-            OriginCorner::BackRight => "Back-right",
-            OriginCorner::FrontLeft => "Front-left",
-            OriginCorner::FrontRight => "Front-right",
-        }
-    }
 }
 
 /// Which GCode dialect the plotter's controller speaks. The frontend union
@@ -73,15 +64,6 @@ impl Default for Firmware {
 
 impl Firmware {
     pub const ALL: [Firmware; 4] = [Firmware::Grbl, Firmware::Klipper, Firmware::Marlin, Firmware::Custom];
-
-    pub fn label(&self) -> &'static str {
-        match self {
-            Firmware::Grbl => "Grbl",
-            Firmware::Klipper => "Klipper",
-            Firmware::Marlin => "Marlin",
-            Firmware::Custom => "Custom",
-        }
-    }
 }
 
 /// Plotter bed configuration. Owned by the backend as part of `AppSettings`
@@ -161,42 +143,24 @@ impl Default for GcodeMacros {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct OriginCornerOption {
-    pub value: OriginCorner,
-    pub label: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct FirmwareOption {
-    pub value: Firmware,
-    pub label: String,
-}
-
-/// Option lists for the `MachineSettingsDialog` dropdowns. Rust owns the
-/// display label alongside the value it labels - rather than the frontend
-/// hand-declaring its own `Record<OriginCorner, string>` that could drift
-/// from this enum - so adding/removing a variant here is the only place
-/// that needs to change; `src/lib/machine/options.ts` just renders whatever
-/// this returns.
+/// Value lists for the `MachineSettingsDialog` dropdowns. Rust remains the
+/// single source of truth for which variants exist (adding/removing a
+/// variant here is the only place that needs to change), but display
+/// labels are not shipped from here - `src/lib/machine/options.ts` resolves
+/// each value to a translated label via i18n instead, so all user-facing
+/// text stays in one place (see AGENTS.md's "Internationalization" section).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MachineOptions {
-    pub origin_corners: Vec<OriginCornerOption>,
-    pub firmwares: Vec<FirmwareOption>,
+    pub origin_corners: Vec<OriginCorner>,
+    pub firmwares: Vec<Firmware>,
 }
 
 #[tauri::command]
 pub fn machine_options() -> MachineOptions {
     MachineOptions {
-        origin_corners: OriginCorner::ALL
-            .iter()
-            .map(|value| OriginCornerOption { value: *value, label: value.label().to_string() })
-            .collect(),
-        firmwares: Firmware::ALL
-            .iter()
-            .map(|value| FirmwareOption { value: *value, label: value.label().to_string() })
-            .collect(),
+        origin_corners: OriginCorner::ALL.to_vec(),
+        firmwares: Firmware::ALL.to_vec(),
     }
 }
 
@@ -246,11 +210,9 @@ mod tests {
     }
 
     #[test]
-    fn machine_options_covers_every_variant_with_a_label() {
+    fn machine_options_covers_every_variant() {
         let options = machine_options();
         assert_eq!(options.origin_corners.len(), OriginCorner::ALL.len());
         assert_eq!(options.firmwares.len(), Firmware::ALL.len());
-        assert!(options.origin_corners.iter().all(|o| !o.label.is_empty()));
-        assert!(options.firmwares.iter().all(|f| !f.label.is_empty()));
     }
 }

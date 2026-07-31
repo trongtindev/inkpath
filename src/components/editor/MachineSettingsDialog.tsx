@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -20,12 +21,14 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { translateKey } from "@/lib/i18n";
 import { setMachineSettings, useMachineSettings, useMachineSettingsUiStore } from "@/lib/machine/store";
-import { useMachineOptions } from "@/lib/machine/options";
+import { getFirmwareLabel, getOriginCornerLabel, useMachineOptions } from "@/lib/machine/options";
 import { GCODE_MACRO_HOOK_FIELDS, GCODE_PEN_COMMAND_FIELDS } from "@/lib/machine/gcodeMacroFields";
 import type { Firmware, GcodeMacros, MachineSettings, OriginCorner } from "@/lib/machine/types";
 
 export function MachineSettingsDialog() {
+  const { t } = useTranslation();
   const isOpen = useMachineSettingsUiStore((state) => state.isSettingsDialogOpen);
   const closeDialog = useMachineSettingsUiStore((state) => state.closeSettingsDialog);
   const settings = useMachineSettings();
@@ -56,20 +59,20 @@ export function MachineSettingsDialog() {
       <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-2xl">
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader>
-            <DialogTitle>Machine settings</DialogTitle>
-            <DialogDescription>Configure the plotter's bed, origin, firmware, and GCode macros.</DialogDescription>
+            <DialogTitle>{t("machine.dialog.title")}</DialogTitle>
+            <DialogDescription>{t("machine.dialog.description")}</DialogDescription>
           </DialogHeader>
           <Tabs defaultValue="general" className="flex min-h-0 flex-1 flex-col py-4">
             <TabsList>
-              <TabsTrigger value="general">General</TabsTrigger>
-              <TabsTrigger value="firmware">Firmware</TabsTrigger>
-              <TabsTrigger value="macros">GCode Macros</TabsTrigger>
+              <TabsTrigger value="general">{t("machine.dialog.tabs.general")}</TabsTrigger>
+              <TabsTrigger value="firmware">{t("machine.dialog.tabs.firmware")}</TabsTrigger>
+              <TabsTrigger value="macros">{t("machine.dialog.tabs.macros")}</TabsTrigger>
             </TabsList>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-1">
               <TabsContent value="general" className="grid grid-cols-2 gap-4 py-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="bed-width">Bed width (mm)</Label>
+                  <Label htmlFor="bed-width">{t("machine.dialog.bedWidth")}</Label>
                   <Input
                     id="bed-width"
                     type="number"
@@ -81,7 +84,7 @@ export function MachineSettingsDialog() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="bed-height">Bed height (mm)</Label>
+                  <Label htmlFor="bed-height">{t("machine.dialog.bedHeight")}</Label>
                   <Input
                     id="bed-height"
                     type="number"
@@ -93,7 +96,7 @@ export function MachineSettingsDialog() {
                   />
                 </div>
                 <div className="col-span-2 grid gap-2">
-                  <Label htmlFor="origin-corner">Origin corner</Label>
+                  <Label htmlFor="origin-corner">{t("machine.dialog.originCorner")}</Label>
                   <Select
                     value={formState.originCorner}
                     onValueChange={(value) =>
@@ -104,16 +107,16 @@ export function MachineSettingsDialog() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {originCorners.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
+                      {originCorners.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {getOriginCornerLabel(t, value)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="origin-offset-x">Origin offset X (mm)</Label>
+                  <Label htmlFor="origin-offset-x">{t("machine.dialog.originOffsetX")}</Label>
                   <Input
                     id="origin-offset-x"
                     type="number"
@@ -124,7 +127,7 @@ export function MachineSettingsDialog() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="origin-offset-y">Origin offset Y (mm)</Label>
+                  <Label htmlFor="origin-offset-y">{t("machine.dialog.originOffsetY")}</Label>
                   <Input
                     id="origin-offset-y"
                     type="number"
@@ -134,15 +137,11 @@ export function MachineSettingsDialog() {
                     }
                   />
                 </div>
-                <p className="col-span-2 text-sm text-muted-foreground">
-                  Distance from the origin corner to the plotter's actual zero position, inward along
-                  each axis. Use a negative value (or one past the bed edge) if the plotter's zero
-                  sits outside the bed within a larger travel area.
-                </p>
+                <p className="col-span-2 text-sm text-muted-foreground">{t("machine.dialog.originOffsetHelp")}</p>
               </TabsContent>
 
               <TabsContent value="firmware" className="grid gap-2 py-4">
-                <Label htmlFor="firmware">Firmware</Label>
+                <Label htmlFor="firmware">{t("machine.dialog.firmware")}</Label>
                 <Select
                   value={formState.firmware}
                   onValueChange={(value) => setFormState((prev) => ({ ...prev, firmware: value as Firmware }))}
@@ -151,9 +150,9 @@ export function MachineSettingsDialog() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {firmwares.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                    {firmwares.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {getFirmwareLabel(t, value)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -167,8 +166,8 @@ export function MachineSettingsDialog() {
                   >
                 ).map(([key, { label, description }]) => (
                   <div key={key} className="grid gap-2">
-                    <Label htmlFor={`macro-${key}`}>{label}</Label>
-                    <p className="text-sm text-muted-foreground">{description}</p>
+                    <Label htmlFor={`macro-${key}`}>{translateKey(t, label)}</Label>
+                    <p className="text-sm text-muted-foreground">{translateKey(t, description)}</p>
                     <Textarea
                       id={`macro-${key}`}
                       rows={2}
@@ -177,9 +176,7 @@ export function MachineSettingsDialog() {
                       onChange={(event) => setMacro(key, event.target.value)}
                     />
                     {isCustomFirmware && formState.gcodeMacros[key].trim() === "" && (
-                      <p className="text-xs text-destructive">
-                        Required - Custom firmware has no built-in default for this command.
-                      </p>
+                      <p className="text-xs text-destructive">{t("machine.dialog.customFirmwareRequired")}</p>
                     )}
                   </div>
                 ))}
@@ -192,8 +189,8 @@ export function MachineSettingsDialog() {
                   >
                 ).map(([key, { label, description }]) => (
                   <div key={key} className="grid gap-2">
-                    <Label htmlFor={`macro-${key}`}>{label}</Label>
-                    <p className="text-sm text-muted-foreground">{description}</p>
+                    <Label htmlFor={`macro-${key}`}>{translateKey(t, label)}</Label>
+                    <p className="text-sm text-muted-foreground">{translateKey(t, description)}</p>
                     <Textarea
                       id={`macro-${key}`}
                       rows={3}
@@ -207,7 +204,7 @@ export function MachineSettingsDialog() {
             </div>
           </Tabs>
           <DialogFooter>
-            <Button type="submit">Save</Button>
+            <Button type="submit">{t("common.save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

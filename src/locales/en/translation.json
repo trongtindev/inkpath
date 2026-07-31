@@ -1,0 +1,91 @@
+{
+  "common": {
+    "save": "Save",
+    "retry": "Retry"
+  },
+  "windowControls": {
+    "minimize": "Minimize window",
+    "maximize": "Maximize window",
+    "restore": "Restore window",
+    "close": "Close window"
+  },
+  "menubar": {
+    "file": "File",
+    "importSvg": "Import SVG",
+    "exportGcode": "Export GCode",
+    "path": "Path",
+    "pathSettings": "Path settings",
+    "machine": "Machine",
+    "machineSettings": "Machine settings",
+    "connectPlotter": "Connect plotter"
+  },
+  "machine": {
+    "dialog": {
+      "title": "Machine settings",
+      "description": "Configure the plotter's bed, origin, firmware, and GCode macros.",
+      "tabs": {
+        "general": "General",
+        "firmware": "Firmware",
+        "macros": "GCode Macros"
+      },
+      "bedWidth": "Bed width (mm)",
+      "bedHeight": "Bed height (mm)",
+      "originCorner": "Origin corner",
+      "originOffsetX": "Origin offset X (mm)",
+      "originOffsetY": "Origin offset Y (mm)",
+      "originOffsetHelp": "Distance from the origin corner to the plotter's actual zero position, inward along each axis. Use a negative value (or one past the bed edge) if the plotter's zero sits outside the bed within a larger travel area.",
+      "firmware": "Firmware",
+      "customFirmwareRequired": "Required - Custom firmware has no built-in default for this command."
+    },
+    "originCorner": {
+      "back-left": "Back-left",
+      "back-right": "Back-right",
+      "front-left": "Front-left",
+      "front-right": "Front-right"
+    },
+    "firmware": {
+      "grbl": "Grbl",
+      "klipper": "Klipper",
+      "marlin": "Marlin",
+      "custom": "Custom"
+    },
+    "macros": {
+      "penDownCommand": {
+        "label": "Pen down command (override)",
+        "description": "Raw GCode that lowers the pen (e.g. a servo angle or Z move), overriding the firmware's built-in pen-down command."
+      },
+      "penUpCommand": {
+        "label": "Pen up command (override)",
+        "description": "Raw GCode that raises the pen, overriding the firmware's built-in pen-up command."
+      },
+      "jobStart": {
+        "label": "Job start",
+        "description": "Runs once, after homing, before the first move."
+      },
+      "jobEnd": {
+        "label": "Job end",
+        "description": "Runs once, after the last move, before the program ends."
+      },
+      "beforePenDown": {
+        "label": "Before pen down",
+        "description": "Runs before each pen-down move, before a path starts drawing."
+      },
+      "afterPenUp": {
+        "label": "After pen up",
+        "description": "Runs after each pen-up move, before traveling to the next path."
+      },
+      "toolChange": {
+        "label": "Tool / pen change",
+        "description": "Runs when switching pens or colors (e.g. pause for a manual swap)."
+      }
+    }
+  },
+  "errors": {
+    "unknown": "Something went wrong.",
+    "config-dir-resolve-failed": "Couldn't find the app's configuration folder.",
+    "settings-read-failed": "Couldn't read the settings file.",
+    "settings-dir-create-failed": "Couldn't create the settings folder.",
+    "settings-serialize-failed": "Couldn't prepare settings to save.",
+    "settings-write-failed": "Couldn't write the settings file."
+  }
+}

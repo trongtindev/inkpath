@@ -259,17 +259,18 @@ open/closed state
 `OriginCorner`/`Firmware`/`MachineSettings` generated from `machine.rs`
 rather than hand-declaring them (pure type re-exports only — no runtime
 values in this file).
-`MachineSettingsDialog`'s dropdowns get their option lists (value +
-display label) from the Rust `machine_options` command
-([`src-tauri/src/machine.rs`](src-tauri/src/machine.rs)), which pairs each
-`OriginCorner`/`Firmware` variant with its label via `OriginCorner::ALL`/
-`Firmware::ALL` and `.label()` - adding a variant there is the only place
-that needs to change, rather than a hand-typed `Record<OriginCorner, string>`
-on the frontend that could silently miss one.
-[`src/lib/machine/options.ts`](src/lib/machine/options.ts) fetches this
-once via a Zustand store (`useMachineOptionsStore`), gated by `BootGate`
-the same way as app settings, and exposes it through `useMachineOptions()`
-- the one place any new consumer imports the option lists from rather than
+`MachineSettingsDialog`'s dropdowns get their value lists from the Rust
+`machine_options` command ([`src-tauri/src/machine.rs`](src-tauri/src/machine.rs)),
+which returns every `OriginCorner`/`Firmware` variant via `OriginCorner::ALL`/
+`Firmware::ALL` - adding a variant there is the only place that needs to
+change on the Rust side. Rust ships values only, not display text (see
+"Internationalization (i18n)" below for why); `src/lib/machine/options.ts`
+fetches the value lists once via a Zustand store (`useMachineOptionsStore`),
+gated by `BootGate` the same way as app settings, exposes them through
+`useMachineOptions()`, and resolves each value to a translated label via
+`getOriginCornerLabel()`/`getFirmwareLabel()` - the compiler-checked
+`Record<OriginCorner | Firmware, string>` key maps in that same file are
+the one place any new consumer should read labels from, rather than
 redeclaring its own copy. `originOffsetXMm`/`originOffsetYMm`
 are measured in mm from `originCorner`, inward along each axis, to the
 plotter's actual physical zero — for machines whose travel area is larger
@@ -322,6 +323,123 @@ comes from `src/generated/` needs the same per-variant treatment — diff
 actually match the `#[serde(rename)]`s, don't assume `rename_all` "just
 works" here the way it does for struct fields (which this bug doesn't
 affect).
+
+### Internationalization (i18n)
+
+All user-facing text renders through `react-i18next`'s `t()`, never as a
+literal string in JSX/TS. [`src/lib/i18n/index.ts`](src/lib/i18n/index.ts)
+initializes `i18next` synchronously with a single static resource bundle
+([`src/locales/en/translation.json`](src/locales/en/translation.json)),
+imported once for its side effect in `main.tsx` before the app renders;
+[`src/lib/i18n/i18next.d.ts`](src/lib/i18n/i18next.d.ts) augments
+`CustomTypeOptions` off that bundle so `t()` keys are compiler-checked.
+Only `en` exists today - adding a locale later means adding another entry
+to the `resources` object in `src/lib/i18n/index.ts` plus its own
+`src/locales/<lng>/translation.json`, and eventually a language switcher
+(none exists yet, since there's nothing to switch to). Translation keys
+are nested by domain (`menubar.*`, `machine.dialog.*`,
+`machine.originCorner.*`, `errors.*`, etc.) mirroring the app's feature
+structure, not one flat namespace.
+
+Most call sites use the `useTranslation()` hook directly. Two places
+resolve a key that's only known as a `string` at the call site rather than
+a literal (looked up from a `Record<Union, string>` key map, e.g.
+`src/lib/machine/options.ts`'s label maps or
+`src/lib/machine/gcodeMacroFields.ts`) - i18next's typed `t()` only accepts
+a widened `string` key when a `defaultValue` is supplied, so
+`translateKey(t, key)` in `src/lib/i18n/index.ts` centralizes that instead
+of every call site remembering to pass one.
+
+The backend never ships display text itself - see "Backend error
+convention" below for why - so any value Rust owns that needs a label
+(`OriginCorner`, `Firmware`) is resolved to translated text on the
+frontend, keyed off the generated union, per "No hardcoded copies of
+shared/derived data" above.
+
+### Backend error convention: codes and params, never sentences
+
+Fallible `#[tauri::command]`s return `Result<T, AppError<C>>` directly -
+`AppError` is `Serialize`, so Tauri encodes it over IPC on its own; a
+rejected `invoke()` call on the frontend already throws the parsed
+`{code, params}` object, never a string to re-parse.
+[`src-tauri/src/error.rs`](src-tauri/src/error.rs) owns only the generic,
+domain-agnostic side of this: `AppError<C: ErrorCode>` (the `{code,
+params}` envelope, generic over the code type), the `pub(crate)` `new`
+primitive, and a small number of `pub(crate)` constructors - one per
+distinct error *shape*, not per code - built on top of it, e.g.
+`from_source(code, source)` for "wrap a lower-level source error".
+`error.rs` never names a specific failure case and never imports a domain
+module - it has no business knowing what can go wrong in `settings.rs` any
+more than `error.rs` should know about a future `machine.rs` failure.
+Domains never freehand-construct an `AppError` - they call the matching
+shape constructor directly at each `map_err` site with their own code.
+
+`params` never carries the underlying error's own text - `from_source`
+logs it (see "Backend logging" below) instead of forwarding it, since raw
+OS/library error text reads as an English sentence, which the frontend
+must never receive. `params` is reserved for structured values a future
+shape constructor attaches deliberately (e.g. a setting key), not for
+whatever a `source` error happens to say.
+
+Each domain instead owns its *own* error code enum, implementing the
+`ErrorCode` marker trait to plug into `AppError<C>`. `settings.rs` defines
+`SettingsErrorCode` (with a per-variant `#[serde(rename = "...")]`, same
+tauri-typegen limitation as `OriginCorner`/`Firmware` - see "Generated
+TypeScript bindings" above) and calls it directly:
+`.map_err(|e| AppError::from_source(SettingsErrorCode::SettingsReadFailed, e))?`.
+Adding a new settings failure case means adding a variant to
+`SettingsErrorCode` (with its `#[serde(rename)]`) and a matching `errors.*`
+i18n key - never a wrapper method, and never a new variant on some shared
+enum in `error.rs`. A future domain with a differently-shaped failure (e.g.
+`field`/`reason` params instead of `source`) gets its own new shape
+constructor added alongside `from_source` in `error.rs`, without touching
+`from_source` or any existing call site.
+
+Each domain owning its *code type* (not just the specific variant) means
+`error.rs` never has a reason to hold every domain's codes in one enum as
+the app grows - it only ever owns the shape constructors, never the codes
+themselves.
+
+Command signatures still need a real `Ok` type for typegen to introspect,
+since it never looks at `Err` - `settings_error_codes()` in `settings.rs`
+is a command that exists solely so typegen picks up `SettingsErrorCode`
+into `src/generated/types.ts` anyway, the same "expose every variant via a
+real command" trick `machine_options` uses for `OriginCorner`/`Firmware`;
+it has no frontend caller. A future domain with its own error enum adds
+its own equivalent bait command, co-located with that enum, rather than
+routing through `error.rs`.
+
+On the frontend, [`src/lib/errors/`](src/lib/errors/) is the one place
+that understands this wire format: `parse.ts`'s `parseAppError()` narrows
+a rejected `invoke()` call's thrown value down to `{code, params}`
+(returning `null` for anything that doesn't match - a non-`AppError`
+rejection shouldn't throw), `messages.ts`'s `ERROR_MESSAGE_KEYS` is a
+compiler-checked `Record<SettingsErrorCode, string>` mapping each code to
+its translation key, and `translate.ts`'s `translateAppError(t, raw)` is
+what every catch site actually calls to go from a raw rejection to a
+translated message - see its use in `src/lib/settings/store.ts` (`boot()`'s
+error state, and `setAppSettings()`'s persist-failure `toast.error(...)` via
+`sonner`) and `src/lib/machine/options.ts`'s `load()`. `BootGate` renders
+whichever of those translated messages caused the failure it's showing.
+
+This code-plus-params shape is the standing rule for any future
+backend→frontend communication that carries user-facing text, not just
+command errors - a future Tauri `emit`-based push event should follow the
+same convention rather than emitting a display string.
+
+### Backend logging
+
+[`src-tauri/src/lib.rs`](src-tauri/src/lib.rs)'s `log_plugin()` registers
+`tauri-plugin-log`, writing to the OS log directory (`LogDir`, one file,
+`Debug` level in dev builds / `Info` in release). Rust code never calls
+the `log` crate's macros directly - it uses `tracing`'s (`error!`, `info!`,
+...), which `tracing`'s `log` feature (enabled in `Cargo.toml`) redirects
+into the `log` facade that the plugin's backend actually subscribes to.
+This is what makes `AppError::from_source` logging the source error (see
+"Backend error convention" above) actually land somewhere: without a
+domain writing a single line of logging code itself, every `from_source`
+call is diagnosable after the fact from the log file, while the frontend
+only ever receives the bare `code`.
 
 ### GCode generation
 

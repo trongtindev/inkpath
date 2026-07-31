@@ -1,11 +1,55 @@
 use std::path::PathBuf;
 
+use crate::error::{AppError, ErrorCode};
 use crate::machine::MachineSettings;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
 const SETTINGS_FILE_NAME: &str = "settings.json";
+
+/// Identifies a class of settings-domain failure the frontend can translate
+/// and display, without the backend ever shipping English text itself.
+/// Owned here, not in `error.rs` - only this module's own logic knows what
+/// these mean; `error.rs` just provides the generic `AppError<C>` envelope
+/// any domain plugs its own code enum into via `ErrorCode`. Each variant
+/// has an explicit `#[serde(rename)]` for the same reason as
+/// `OriginCorner`/`Firmware` in `machine.rs`: tauri-typegen's plain-TS
+/// generator doesn't apply `rename_all`'s case conversion to enum variants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum SettingsErrorCode {
+    #[serde(rename = "config-dir-resolve-failed")]
+    ConfigDirResolveFailed,
+    #[serde(rename = "settings-read-failed")]
+    SettingsReadFailed,
+    #[serde(rename = "settings-dir-create-failed")]
+    SettingsDirCreateFailed,
+    #[serde(rename = "settings-serialize-failed")]
+    SettingsSerializeFailed,
+    #[serde(rename = "settings-write-failed")]
+    SettingsWriteFailed,
+}
+
+impl ErrorCode for SettingsErrorCode {}
+
+impl SettingsErrorCode {
+    pub const ALL: [SettingsErrorCode; 5] = [
+        SettingsErrorCode::ConfigDirResolveFailed,
+        SettingsErrorCode::SettingsReadFailed,
+        SettingsErrorCode::SettingsDirCreateFailed,
+        SettingsErrorCode::SettingsSerializeFailed,
+        SettingsErrorCode::SettingsWriteFailed,
+    ];
+}
+
+/// Exists solely so tauri-typegen - which only introspects `Ok` return
+/// types, never `Err` - emits `SettingsErrorCode` into
+/// `src/generated/types.ts`. Same "expose every variant via a real command"
+/// trick `machine_options` uses for `OriginCorner`/`Firmware`.
+#[tauri::command]
+pub fn settings_error_codes() -> Vec<SettingsErrorCode> {
+    SettingsErrorCode::ALL.to_vec()
+}
 
 /// Current on-disk schema version. Bump this and add a migration arm in
 /// `migrate_value` below whenever `AppSettings` changes shape in a way
@@ -37,11 +81,11 @@ impl Default for AppSettings {
     }
 }
 
-fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
+fn settings_path(app: &AppHandle) -> Result<PathBuf, AppError<SettingsErrorCode>> {
     let dir = app
         .path()
         .app_config_dir()
-        .map_err(|e| format!("failed to resolve app config dir: {e}"))?;
+        .map_err(|e| AppError::from_source(SettingsErrorCode::ConfigDirResolveFailed, e))?;
     Ok(dir.join(SETTINGS_FILE_NAME))
 }
 
@@ -87,27 +131,33 @@ fn resolve_settings(raw: &str) -> AppSettings {
     serde_json::from_value(migrate_value(value)).unwrap_or_default()
 }
 
-fn read_settings_from_disk(app: &AppHandle) -> Result<AppSettings, String> {
+fn read_settings_from_disk(app: &AppHandle) -> Result<AppSettings, AppError<SettingsErrorCode>> {
     let path = settings_path(app)?;
 
     if !path.exists() {
         return Ok(AppSettings::default());
     }
 
-    let raw = std::fs::read_to_string(&path).map_err(|e| format!("failed to read settings file: {e}"))?;
+    let raw = std::fs::read_to_string(&path)
+        .map_err(|e| AppError::from_source(SettingsErrorCode::SettingsReadFailed, e))?;
     Ok(resolve_settings(&raw))
 }
 
-fn write_settings_to_disk(app: &AppHandle, settings: &AppSettings) -> Result<(), String> {
+fn write_settings_to_disk(
+    app: &AppHandle,
+    settings: &AppSettings,
+) -> Result<(), AppError<SettingsErrorCode>> {
     let path = settings_path(app)?;
 
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("failed to create settings dir: {e}"))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|e| AppError::from_source(SettingsErrorCode::SettingsDirCreateFailed, e))?;
     }
 
     let raw = serde_json::to_string_pretty(settings)
-        .map_err(|e| format!("failed to serialize settings: {e}"))?;
-    std::fs::write(&path, raw).map_err(|e| format!("failed to write settings file: {e}"))
+        .map_err(|e| AppError::from_source(SettingsErrorCode::SettingsSerializeFailed, e))?;
+    std::fs::write(&path, raw)
+        .map_err(|e| AppError::from_source(SettingsErrorCode::SettingsWriteFailed, e))
 }
 
 /// Runs once at app startup, before the frontend loads any preferences:
@@ -115,7 +165,7 @@ fn write_settings_to_disk(app: &AppHandle, settings: &AppSettings) -> Result<(),
 /// writes the normalized result back, so every later read/write during this
 /// session is already on the current schema.
 #[tauri::command]
-pub fn boot(app: AppHandle) -> Result<(), String> {
+pub fn boot(app: AppHandle) -> Result<(), AppError<SettingsErrorCode>> {
     let settings = read_settings_from_disk(&app)?;
     write_settings_to_disk(&app, &settings)
 }
@@ -123,7 +173,7 @@ pub fn boot(app: AppHandle) -> Result<(), String> {
 /// Returns the resolved app settings. Call after `boot` on startup, or any
 /// time a feature needs the current preferences.
 #[tauri::command]
-pub fn get_settings(app: AppHandle) -> Result<AppSettings, String> {
+pub fn get_settings(app: AppHandle) -> Result<AppSettings, AppError<SettingsErrorCode>> {
     read_settings_from_disk(&app)
 }
 
@@ -131,7 +181,10 @@ pub fn get_settings(app: AppHandle) -> Result<AppSettings, String> {
 /// `AppSettings` object (as returned by `get_settings`) with their changes
 /// applied, not a partial patch.
 #[tauri::command]
-pub fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, String> {
+pub fn save_settings(
+    app: AppHandle,
+    settings: AppSettings,
+) -> Result<AppSettings, AppError<SettingsErrorCode>> {
     write_settings_to_disk(&app, &settings)?;
     Ok(settings)
 }
@@ -139,6 +192,35 @@ pub fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppSetting
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_error_code_serializes_to_kebab_case() {
+        assert_eq!(
+            serde_json::to_string(&SettingsErrorCode::ConfigDirResolveFailed).unwrap(),
+            "\"config-dir-resolve-failed\""
+        );
+        assert_eq!(
+            serde_json::to_string(&SettingsErrorCode::SettingsReadFailed).unwrap(),
+            "\"settings-read-failed\""
+        );
+        assert_eq!(
+            serde_json::to_string(&SettingsErrorCode::SettingsDirCreateFailed).unwrap(),
+            "\"settings-dir-create-failed\""
+        );
+        assert_eq!(
+            serde_json::to_string(&SettingsErrorCode::SettingsSerializeFailed).unwrap(),
+            "\"settings-serialize-failed\""
+        );
+        assert_eq!(
+            serde_json::to_string(&SettingsErrorCode::SettingsWriteFailed).unwrap(),
+            "\"settings-write-failed\""
+        );
+    }
+
+    #[test]
+    fn settings_error_codes_covers_every_variant() {
+        assert_eq!(settings_error_codes().len(), SettingsErrorCode::ALL.len());
+    }
 
     #[test]
     fn resolves_missing_file_to_defaults() {
