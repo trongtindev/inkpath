@@ -120,6 +120,14 @@ pub fn export_gcode(
         object_paths.push((*object, paths));
     }
 
+    // Transform bed-space paths to GCode coordinates (origin corner, offset).
+    // Done before the header so bounding boxes are available for
+    // EXCLUDE_OBJECT_DEFINE metadata.
+    let object_paths: Vec<(&crate::document::DocumentObject, Vec<FlattenedPath>)> = object_paths
+        .into_iter()
+        .map(|(obj, paths)| (obj, coords::transform_paths(paths, machine)))
+        .collect();
+
     gcode.push_str(&format!("; Objects: {}\n", objects.len()));
     if !objects.is_empty() {
         gcode.push_str("; --- Object list ---\n");
@@ -133,6 +141,22 @@ pub fn export_gcode(
         }
     }
     gcode.push('\n');
+
+    // --- Object geometry declarations (exclude-object / adaptive mesh) ---
+    for (obj_index, (object, paths)) in object_paths.iter().enumerate() {
+        if let Some((center, polygon)) = compute_bbox(paths) {
+            if let Some(cmd) = profile.exclude_object_define(
+                obj_index as u32,
+                &object.display_name(),
+                center,
+                &polygon,
+                precision,
+            ) {
+                gcode.push_str(&cmd);
+                gcode.push('\n');
+            }
+        }
+    }
 
     // --- Thumbnail (Mainsail/Fluidd/Orca-compatible preview) ---
     if machine.embed_thumbnail {
@@ -161,12 +185,6 @@ pub fn export_gcode(
     if let Some(ref accel) = accel_setup {
         gcode.push_str(accel);
     }
-
-    // Transform bed-space paths to GCode coordinates (origin corner, offset).
-    let object_paths: Vec<(&crate::document::DocumentObject, Vec<FlattenedPath>)> = object_paths
-        .into_iter()
-        .map(|(obj, paths)| (obj, coords::transform_paths(paths, machine)))
-        .collect();
 
     let mut current_pen: Option<u32> = None;
     for (obj_index, (object, paths)) in object_paths.iter().enumerate() {
@@ -243,4 +261,45 @@ pub fn export_gcode(
         .map_err(|e| AppError::from_source(GcodeErrorCode::GcodeWriteFailed, e))?;
 
     Ok(())
+}
+
+/// Computes the bounding box of a set of flattened paths in GCode output
+/// coordinates. Returns `(center, polygon)` where `polygon` is the 4-corner
+/// bounding rectangle (min/min, max/min, max/max, min/max). Returns `None`
+/// when all paths are empty.
+fn compute_bbox(paths: &[FlattenedPath]) -> Option<((f64, f64), Vec<(f64, f64)>)> {
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+
+    for path in paths {
+        for &(x, y) in &path.points {
+            if x < min_x {
+                min_x = x;
+            }
+            if x > max_x {
+                max_x = x;
+            }
+            if y < min_y {
+                min_y = y;
+            }
+            if y > max_y {
+                max_y = y;
+            }
+        }
+    }
+
+    if min_x.is_infinite() {
+        return None;
+    }
+
+    let center = ((min_x + max_x) / 2.0, (min_y + max_y) / 2.0);
+    let polygon = vec![
+        (min_x, min_y),
+        (max_x, min_y),
+        (max_x, max_y),
+        (min_x, max_y),
+    ];
+    Some((center, polygon))
 }

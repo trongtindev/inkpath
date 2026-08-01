@@ -555,12 +555,18 @@ draw → pen up → ... → job end), and never branches on `ObjectKind` or
   a firmware/pen-lift/object-kind = add a match arm + impl/function, core
   pipeline unchanged.
 - **`FirmwareGcodeProfile` trait** (`firmware.rs`) owns firmware syntax:
-  accel setup strings, feed-rate format, servo command syntax. One impl
-  per `Firmware` value (Grbl/Klipper/Marlin/Custom), registered via
+  accel setup strings, feed-rate format, servo command syntax, exclude-object
+  markers (`exclude_object_start`/`exclude_object_end`/`exclude_object_define`).
+  One impl per `Firmware` value (Grbl/Klipper/Marlin/Custom), registered via
   factory match on `MachineSettings.firmware`. Servo command syntax +
   accel setup strings are unverified conventions — documented as such;
   user must confirm against their controller. ZAxis pen lift (`G0 Z`) is
-  standard GCode, no verification needed.
+  standard GCode, no verification needed. `exclude_object_define` emits
+  `EXCLUDE_OBJECT_DEFINE NAME=... CENTER=... POLYGON=[[...]]` (Klipper only)
+  in the header with each object's bounding box in GCode output coordinates,
+  so Klipper's exclude-object UI and `BED_MESH_CALIBRATE ADAPTIVE=1` have the
+  geometry they need — InkPath emits the metadata only, the user adds the
+  mesh command in their own start macro when they want adaptive probing.
 - **`PenLiftConfig`** (`machine.rs`) owns pen-lift content: the trait
   dispatches pen up/down commands through it. `PenLiftKind::ZAxis` emits
   `G0 Z{down}`/`G0 Z{up}`; `Servo` emits firmware-specific servo

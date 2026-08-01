@@ -39,6 +39,21 @@ pub trait FirmwareGcodeProfile: Send + Sync {
     fn exclude_object_end(&self) -> Option<String> {
         None
     }
+    /// Firmware-specific command that declares an object's geometry in the
+    /// GCode header, so the controller can power exclude-object UI and
+    /// adaptive bed mesh. `center` and `polygon` are in GCode output
+    /// coordinates (post origin-corner/offset transform). Returns `None`
+    /// when the firmware has no native exclude-object support.
+    fn exclude_object_define(
+        &self,
+        _index: u32,
+        _name: &str,
+        _center: (f64, f64),
+        _polygon: &[(f64, f64)],
+        _precision: usize,
+    ) -> Option<String> {
+        None
+    }
 }
 
 pub struct GrblProfile;
@@ -138,6 +153,33 @@ impl FirmwareGcodeProfile for KlipperProfile {
     }
     fn exclude_object_end(&self) -> Option<String> {
         Some("EXCLUDE_OBJECT_END".to_string())
+    }
+    fn exclude_object_define(
+        &self,
+        _index: u32,
+        name: &str,
+        center: (f64, f64),
+        polygon: &[(f64, f64)],
+        precision: usize,
+    ) -> Option<String> {
+        let poly = polygon
+            .iter()
+            .map(|(x, y)| {
+                format!(
+                    "[{},{}]",
+                    super::format::format_coord(*x, precision),
+                    super::format::format_coord(*y, precision)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        Some(format!(
+            "EXCLUDE_OBJECT_DEFINE NAME={} CENTER={},{} POLYGON=[{}]",
+            name,
+            super::format::format_coord(center.0, precision),
+            super::format::format_coord(center.1, precision),
+            poly
+        ))
     }
 }
 
