@@ -12,6 +12,8 @@ import { Slider } from "@/components/ui/slider";
 import { useDocumentStore } from "@/lib/document/store";
 import type { DocumentObject } from "@/lib/document/types";
 import { useFontList } from "@/lib/gcode/fontListStore";
+import { useHersheyFonts } from "@/lib/gcode/hersheyFontListStore";
+import { getAppSettings } from "@/lib/settings/store";
 
 export function ObjectPropertiesPanel() {
 	const { t } = useTranslation();
@@ -20,6 +22,7 @@ export function ObjectPropertiesPanel() {
 	const updateObject = useDocumentStore((s) => s.updateObject);
 
 	const fonts = useFontList();
+	const hersheyFonts = useHersheyFonts();
 
 	const selected = objects.find((o) => o.id === selectedId);
 	if (!selected) return null;
@@ -32,10 +35,15 @@ export function ObjectPropertiesPanel() {
 		void updateObject({ ...selectedObject, ...partial });
 	}
 
-	function patchText(content: string, fontFamily: string, fontSizeMm: number) {
+	function patchText(
+		content: string,
+		fontFamily: string,
+		fontSizeMm: number,
+		singleLine: boolean,
+	) {
 		void updateObject({
 			...selectedObject,
-			kind: { kind: "text", content, fontFamily, fontSizeMm },
+			kind: { kind: "text", content, fontFamily, fontSizeMm, singleLine },
 		});
 	}
 
@@ -104,23 +112,53 @@ export function ObjectPropertiesPanel() {
 						<Label htmlFor="font-family">
 							{t("editor.properties.fontFamily")}
 						</Label>
-						<Select
-							value={textKind.fontFamily}
-							onValueChange={(value) =>
-								patchText(textKind.content, value, textKind.fontSizeMm)
-							}
-						>
-							<SelectTrigger id="font-family" className="w-full">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{fonts.map((font) => (
-									<SelectItem key={font.family} value={font.family}>
-										{font.family}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						{textKind.singleLine ? (
+							<Select
+								value={textKind.fontFamily}
+								onValueChange={(value) =>
+									patchText(
+										textKind.content,
+										value,
+										textKind.fontSizeMm,
+										textKind.singleLine,
+									)
+								}
+							>
+								<SelectTrigger id="font-family" className="w-full">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{hersheyFonts.map((font) => (
+										<SelectItem key={font.id} value={font.id}>
+											{font.family}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						) : (
+							<Select
+								value={textKind.fontFamily}
+								onValueChange={(value) =>
+									patchText(
+										textKind.content,
+										value,
+										textKind.fontSizeMm,
+										textKind.singleLine,
+									)
+								}
+							>
+								<SelectTrigger id="font-family" className="w-full">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{fonts.map((font) => (
+										<SelectItem key={font.family} value={font.family}>
+											{font.family}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						)}
 					</div>
 
 					<div className="grid gap-2 px-2">
@@ -130,7 +168,12 @@ export function ObjectPropertiesPanel() {
 							value={textKind.content}
 							onChange={(e) => {
 								const stripped = e.target.value.replace(/\n/g, "");
-								patchText(stripped, textKind.fontFamily, textKind.fontSizeMm);
+								patchText(
+									stripped,
+									textKind.fontFamily,
+									textKind.fontSizeMm,
+									textKind.singleLine,
+								);
 							}}
 						/>
 					</div>
@@ -147,7 +190,12 @@ export function ObjectPropertiesPanel() {
 								step={1}
 								value={[textKind.fontSizeMm]}
 								onValueChange={([v]) =>
-									patchText(textKind.content, textKind.fontFamily, v)
+									patchText(
+										textKind.content,
+										textKind.fontFamily,
+										v,
+										textKind.singleLine,
+									)
 								}
 								className="flex-1"
 							/>
@@ -160,11 +208,34 @@ export function ObjectPropertiesPanel() {
 										textKind.content,
 										textKind.fontFamily,
 										Number(e.target.value),
+										textKind.singleLine,
 									)
 								}
 								className="w-20"
 							/>
 						</div>
+					</div>
+
+					<div className="grid gap-2 px-2">
+						<Label className="flex items-center gap-2">
+							<input
+								type="checkbox"
+								checked={textKind.singleLine}
+								onChange={(e) => {
+									const checked = e.target.checked;
+									const newFamily = checked
+										? (hersheyFonts[0]?.id ?? "futuram")
+										: getAppSettings().machine.defaultFontFamily;
+									patchText(
+										textKind.content,
+										newFamily,
+										textKind.fontSizeMm,
+										checked,
+									);
+								}}
+							/>
+							{t("editor.properties.singleLine")}
+						</Label>
 					</div>
 				</>
 			)}

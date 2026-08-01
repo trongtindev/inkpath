@@ -65,7 +65,12 @@ export function TextObjectNode({
 	useEffect(() => {
 		if (!kind) return;
 		const handle = setTimeout(() => {
-			getTextOutlinesCached(kind.content, kind.fontFamily, kind.fontSizeMm)
+			getTextOutlinesCached(
+				kind.content,
+				kind.fontFamily,
+				kind.fontSizeMm,
+				kind.singleLine,
+			)
 				.then(setOutlines)
 				.catch((err) => {
 					console.error("Failed to get text outlines", err);
@@ -73,7 +78,7 @@ export function TextObjectNode({
 				});
 		}, OUTLINE_DEBOUNCE_MS);
 		return () => clearTimeout(handle);
-	}, [kind?.content, kind?.fontFamily, kind?.fontSizeMm]);
+	}, [kind?.content, kind?.fontFamily, kind?.fontSizeMm, kind?.singleLine]);
 
 	const drag = useObjectDrag({
 		transform,
@@ -116,16 +121,19 @@ export function TextObjectNode({
 			<g
 				transform={`translate(${dragOffset.x} ${dragOffset.y}) rotate(${object.rotationDeg})`}
 			>
-				{outlines.map((d) => (
-					<path
-						key={d}
-						d={d}
-						fill={object.fill ? "var(--foreground)" : "none"}
-						stroke={object.fill ? "none" : "var(--foreground)"}
-						strokeWidth={object.fill ? 0 : TEXT_STROKE_WIDTH / transform.k}
-						pointerEvents="all"
-					/>
-				))}
+				{outlines.map((d) => {
+					const useStroke = kind.singleLine || !object.fill;
+					return (
+						<path
+							key={d}
+							d={d}
+							fill={useStroke ? "none" : "var(--foreground)"}
+							stroke={useStroke ? "var(--foreground)" : "none"}
+							strokeWidth={useStroke ? TEXT_STROKE_WIDTH / transform.k : 0}
+							pointerEvents="all"
+						/>
+					);
+				})}
 			</g>
 		</g>
 	);

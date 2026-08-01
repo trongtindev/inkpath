@@ -254,6 +254,7 @@
 			"pen": "Pen",
 			"penLabel": "Pen {{index}}",
 			"fill": "Fill",
+			"singleLine": "Single line (Hershey font)",
 			"hatchAngle": "Hatch angle (°)"
 		}
 	}

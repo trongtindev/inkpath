@@ -24,7 +24,13 @@ with path/image planned for the future.
 ## Object properties
 
 Each object has: position (X/Y mm), rotation (degrees), pen ID, fill toggle,
-hatch angle, and kind-specific fields (text: content, font family, font size).
+hatch angle, and kind-specific fields. Text objects have: content, font
+family, font size, and a `singleLine` toggle — when on, the text is
+rendered using one of the bundled Hershey vector fonts (public domain,
+4 variants: Sans, Serif, Script, Roman) instead of the system font, so
+the pen traces single-stroke centerline paths instead of the
+double-line outline. The font picker switches to Hershey variants
+when `singleLine` is on.
 
 ## Key files
 

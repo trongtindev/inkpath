@@ -57,7 +57,9 @@ of `OriginCorner`. Precision controlled by `gcode_coord_precision`.
 - `src-tauri/src/gcode/mod.rs` — pipeline orchestration, `export_gcode`
   command, `compute_bbox` helper
 - `src-tauri/src/gcode/firmware.rs` — `FirmwareGcodeProfile` trait + impls
-- `src-tauri/src/gcode/vectorize.rs` — text → outlines
+- `src-tauri/src/gcode/vectorize.rs` — text → outlines, single-line Hershey dispatch
+- `src-tauri/src/gcode/hershey.rs` — single-line text via Hershey vector fonts
+  (4 bundled .jhf files, `list_hershey_fonts` command)
 - `src-tauri/src/gcode/fill.rs` — hatch fill
 - `src-tauri/src/gcode/coords.rs` — coordinate transform
 - `src-tauri/src/gcode/format.rs` — `format_coord` helper
@@ -65,7 +67,8 @@ of `OriginCorner`. Precision controlled by `gcode_coord_precision`.
   `get_text_outlines`
 - `src-tauri/src/gcode/thumb.rs` — thumbnail render + encode
 - `src/lib/gcode/exportUiStore.ts` — export UI state
-- `src/lib/gcode/fontListStore.ts` — font picker data
+- `src/lib/gcode/fontListStore.ts` — system font picker data
+- `src/lib/gcode/hersheyFontListStore.ts` — Hershey font picker data
 - `src/lib/gcode/textOutlines.ts` — canvas outline fetching
 - `src/lib/document/actions.ts` — `document.exportGcode` action
 

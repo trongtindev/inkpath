@@ -3,6 +3,7 @@ pub mod fill;
 pub mod firmware;
 pub mod font;
 pub mod format;
+pub mod hershey;
 pub mod thumb;
 pub mod vectorize;
 
@@ -96,7 +97,11 @@ pub fn export_gcode(
     for object in &objects {
         let outlines = object_to_outlines(object, &db).map_err(|e| AppError::new(e.code))?;
 
-        let paths: Vec<FlattenedPath> = if object.fill {
+        let is_single_line = match &object.kind {
+            crate::document::ObjectKind::Text { single_line, .. } => *single_line,
+        };
+
+        let paths: Vec<FlattenedPath> = if object.fill && !is_single_line {
             outlines
                 .iter()
                 .flat_map(|outline| {

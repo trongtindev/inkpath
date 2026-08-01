@@ -37,6 +37,8 @@ pub enum ObjectKind {
         font_family: String,
         #[serde(rename = "fontSizeMm")]
         font_size_mm: f64,
+        #[serde(default, rename = "singleLine")]
+        single_line: bool,
     },
 }
 
@@ -166,6 +168,7 @@ impl DocumentState {
         content: String,
         font_family: String,
         font_size_mm: f64,
+        single_line: bool,
     ) -> Result<DocumentSnapshot, AppError<DocumentErrorCode>> {
         if font_size_mm <= 0.0 {
             return Err(AppError::new(DocumentErrorCode::InvalidFontSize));
@@ -184,6 +187,7 @@ impl DocumentState {
                 content,
                 font_family,
                 font_size_mm,
+                single_line,
             },
         };
         self.objects.push(object);
@@ -327,9 +331,10 @@ pub fn add_text_object(
     content: String,
     font_family: String,
     font_size_mm: f64,
+    single_line: bool,
 ) -> Result<DocumentSnapshot, AppError<DocumentErrorCode>> {
     let mut state = state.lock().expect("DocumentState mutex poisoned");
-    state.add_text_object(x_mm, y_mm, content, font_family, font_size_mm)
+    state.add_text_object(x_mm, y_mm, content, font_family, font_size_mm, single_line)
 }
 
 #[tauri::command]
@@ -430,6 +435,7 @@ mod tests {
             content: "Hello".to_string(),
             font_family: "Arial".to_string(),
             font_size_mm: 10.0,
+            single_line: false,
         };
         let json = serde_json::to_value(&kind).unwrap();
         assert_eq!(
@@ -439,6 +445,7 @@ mod tests {
                 "content": "Hello",
                 "fontFamily": "Arial",
                 "fontSizeMm": 10.0,
+                "singleLine": false,
             })
         );
     }
@@ -458,6 +465,7 @@ mod tests {
                 content: "Hello".to_string(),
                 font_family: "Arial".to_string(),
                 font_size_mm: 10.0,
+                single_line: false,
             },
         };
         let json = serde_json::to_value(&object).unwrap();
@@ -477,6 +485,7 @@ mod tests {
                     "content": "Hello",
                     "fontFamily": "Arial",
                     "fontSizeMm": 10.0,
+                    "singleLine": false,
                 },
             })
         );
@@ -496,13 +505,13 @@ mod tests {
     fn add_text_object_assigns_unique_incrementing_ids() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         state
-            .add_text_object(0.0, 0.0, "B".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "B".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let snap = state
-            .add_text_object(0.0, 0.0, "C".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "C".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let ids: Vec<&str> = snap.objects.iter().map(|o| o.id.as_str()).collect();
         assert_eq!(ids, vec!["obj-0", "obj-1", "obj-2"]);
@@ -512,7 +521,14 @@ mod tests {
     fn add_text_object_sets_defaults_for_backend_owned_fields() {
         let mut state = DocumentState::default();
         let snap = state
-            .add_text_object(10.0, 20.0, "Hi".to_string(), "Arial".to_string(), 12.0)
+            .add_text_object(
+                10.0,
+                20.0,
+                "Hi".to_string(),
+                "Arial".to_string(),
+                12.0,
+                false,
+            )
             .unwrap();
         assert_eq!(snap.objects.len(), 1);
         let obj = &snap.objects[0];
@@ -528,10 +544,12 @@ mod tests {
                 content,
                 font_family,
                 font_size_mm,
+                single_line,
             } => {
                 assert_eq!(content, "Hi");
                 assert_eq!(font_family, "Arial");
                 assert_eq!(*font_size_mm, 12.0);
+                assert!(!single_line);
             }
         }
     }
@@ -540,7 +558,7 @@ mod tests {
     fn add_text_object_rejects_zero_font_size() {
         let mut state = DocumentState::default();
         let err = state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 0.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 0.0, false)
             .unwrap_err();
         assert_eq!(err.code, DocumentErrorCode::InvalidFontSize);
     }
@@ -549,7 +567,7 @@ mod tests {
     fn add_text_object_rejects_negative_font_size() {
         let mut state = DocumentState::default();
         let err = state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), -5.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), -5.0, false)
             .unwrap_err();
         assert_eq!(err.code, DocumentErrorCode::InvalidFontSize);
     }
@@ -570,6 +588,7 @@ mod tests {
                 content: "A".to_string(),
                 font_family: "Arial".to_string(),
                 font_size_mm: 10.0,
+                single_line: false,
             },
         };
         let err = state.update_object(object).unwrap_err();
@@ -580,7 +599,7 @@ mod tests {
     fn update_object_rejects_invalid_font_size() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let object = DocumentObject {
             id: "obj-0".to_string(),
@@ -595,6 +614,7 @@ mod tests {
                 content: "A".to_string(),
                 font_family: "Arial".to_string(),
                 font_size_mm: 0.0,
+                single_line: false,
             },
         };
         let err = state.update_object(object).unwrap_err();
@@ -605,7 +625,7 @@ mod tests {
     fn update_object_replaces_fields() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let updated = DocumentObject {
             id: "obj-0".to_string(),
@@ -620,6 +640,7 @@ mod tests {
                 content: "B".to_string(),
                 font_family: "Helvetica".to_string(),
                 font_size_mm: 20.0,
+                single_line: false,
             },
         };
         let snap = state.update_object(updated).unwrap();
@@ -634,6 +655,7 @@ mod tests {
                 content,
                 font_family,
                 font_size_mm,
+                ..
             } => {
                 assert_eq!(content, "B");
                 assert_eq!(font_family, "Helvetica");
@@ -653,7 +675,7 @@ mod tests {
     fn delete_object_soft_deletes_and_filters_from_snapshot() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let snap = state.delete_object("obj-0".to_string()).unwrap();
         assert!(snap.objects.is_empty());
@@ -674,7 +696,14 @@ mod tests {
     fn clone_object_preserves_kind_pen_id_fill_hatch_angle_and_offsets_position() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(10.0, 20.0, "Hello".to_string(), "Arial".to_string(), 12.0)
+            .add_text_object(
+                10.0,
+                20.0,
+                "Hello".to_string(),
+                "Arial".to_string(),
+                12.0,
+                false,
+            )
             .unwrap();
         let snap = state.clone_object("obj-0".to_string(), 10.0).unwrap();
         assert_eq!(snap.objects.len(), 2);
@@ -710,7 +739,7 @@ mod tests {
     fn set_selection_is_ephemeral_and_does_not_record_history() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let history_len_before = state.history.len();
         let live_index_before = state.live_index;
@@ -724,7 +753,7 @@ mod tests {
     fn undo_after_add_returns_to_empty() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let snap = state.undo();
         assert!(snap.objects.is_empty());
@@ -736,7 +765,7 @@ mod tests {
     fn redo_after_undo_restores_object() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         state.undo();
         let snap = state.redo();
@@ -749,7 +778,7 @@ mod tests {
     fn undo_after_delete_resurrects_object() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         state.delete_object("obj-0".to_string()).unwrap();
         let snap = state.undo();
@@ -762,11 +791,18 @@ mod tests {
     fn bail_to_mark_restores_to_mark_point() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         state.mark_history();
         state
-            .add_text_object(10.0, 10.0, "B".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(
+                10.0,
+                10.0,
+                "B".to_string(),
+                "Arial".to_string(),
+                10.0,
+                false,
+            )
             .unwrap();
         let snap = state.bail_to_mark();
         assert_eq!(snap.objects.len(), 1);
@@ -778,7 +814,7 @@ mod tests {
     fn mark_history_does_not_record() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let history_len_before = state.history.len();
         let live_index_before = state.live_index;
@@ -801,7 +837,7 @@ mod tests {
     fn redo_at_latest_state_is_noop() {
         let mut state = DocumentState::default();
         state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         let snap = state.redo();
         assert_eq!(snap.objects.len(), 1);
@@ -814,7 +850,14 @@ mod tests {
         let mut state = DocumentState::default();
         for i in 0..101 {
             state
-                .add_text_object(0.0, 0.0, format!("text{}", i), "Arial".to_string(), 10.0)
+                .add_text_object(
+                    0.0,
+                    0.0,
+                    format!("text{}", i),
+                    "Arial".to_string(),
+                    10.0,
+                    false,
+                )
                 .unwrap();
         }
         assert_eq!(state.history.len(), HISTORY_CAP);
@@ -833,7 +876,7 @@ mod tests {
         assert!(!snap.can_redo);
 
         let snap = state
-            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0)
+            .add_text_object(0.0, 0.0, "A".to_string(), "Arial".to_string(), 10.0, false)
             .unwrap();
         assert!(snap.can_undo);
         assert!(!snap.can_redo);

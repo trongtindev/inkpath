@@ -18,5 +18,6 @@ registerAction("tools.addText", () => {
 			defaultText,
 			defaultFontFamily,
 			defaultFontSizeMm,
+			false,
 		);
 });

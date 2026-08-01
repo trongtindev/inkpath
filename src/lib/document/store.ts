@@ -32,6 +32,7 @@ interface DocumentStoreState {
 		content: string,
 		fontFamily: string,
 		fontSizeMm: number,
+		singleLine: boolean,
 	): Promise<void>;
 	updateObject(object: DocumentObject): Promise<void>;
 	deleteObject(id: string): Promise<void>;
@@ -76,7 +77,14 @@ export const useDocumentStore = create<DocumentStoreState>()((set, get) => ({
 		}
 	},
 
-	addTextObject: async (xMm, yMm, content, fontFamily, fontSizeMm) => {
+	addTextObject: async (
+		xMm,
+		yMm,
+		content,
+		fontFamily,
+		fontSizeMm,
+		singleLine,
+	) => {
 		try {
 			const snapshot = await addTextObject({
 				xMm,
@@ -84,6 +92,7 @@ export const useDocumentStore = create<DocumentStoreState>()((set, get) => ({
 				content,
 				fontFamily,
 				fontSizeMm,
+				singleLine,
 			});
 			reconcile(set, snapshot);
 		} catch (error) {

@@ -23,14 +23,27 @@ pub fn object_to_outlines(
             content,
             font_family,
             font_size_mm,
-        } => text_to_outlines(
-            content,
-            font_family,
-            *font_size_mm,
-            db,
-            object.x_mm,
-            object.y_mm,
-        )?,
+            single_line,
+        } => {
+            if *single_line {
+                super::hershey::text_to_outlines(
+                    content,
+                    font_family,
+                    *font_size_mm,
+                    object.x_mm,
+                    object.y_mm,
+                )
+            } else {
+                text_to_outlines(
+                    content,
+                    font_family,
+                    *font_size_mm,
+                    db,
+                    object.x_mm,
+                    object.y_mm,
+                )?
+            }
+        }
     };
 
     if object.rotation_deg != 0.0 {
@@ -224,9 +237,14 @@ pub fn get_text_outlines(
     content: String,
     font_family: String,
     font_size_mm: f64,
+    single_line: bool,
     db: State<'_, Mutex<Database>>,
 ) -> Result<Vec<String>, AppError<GcodeErrorCode>> {
-    let db = db.lock().expect("fontdb mutex poisoned");
-    let outlines = text_to_outlines(&content, &font_family, font_size_mm, &db, 0.0, 0.0)?;
+    let outlines = if single_line {
+        super::hershey::text_to_outlines(&content, &font_family, font_size_mm, 0.0, 0.0)
+    } else {
+        let db = db.lock().expect("fontdb mutex poisoned");
+        text_to_outlines(&content, &font_family, font_size_mm, &db, 0.0, 0.0)?
+    };
     Ok(outlines.iter().map(bezpath_to_svg_path).collect())
 }

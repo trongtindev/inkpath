@@ -669,7 +669,23 @@ draw → pen up → ... → job end), and never branches on `ObjectKind` or
   `rustybuzz` (full Harfbuzz shaping) + `ttf-parser` (outline extraction)
   + `kurbo` (bezier flattening) — the standard Rust text→path stack
   (same crates `usvg` uses internally), applied directly to
-  `DocumentObject` without an SVG layer.
+  `DocumentObject` without an SVG layer. When `ObjectKind::Text.single_line`
+  is true, outlines are rendered via `hershey::text_to_outlines` (see
+  below) instead of the system font pipeline.
+- **`hershey::text_to_outlines`** (`hershey.rs`) owns single-line
+  (centerline) text rendering: parses the bundled Hershey vector fonts
+  (public domain, 4 `.jhf` files in `src-tauri/resources/hershey/`
+  embedded via `include_str!`) and renders each glyph as MoveTo +
+  LineTo polylines (pen-up/down moves). Hershey fonts are vector data
+  designed for pen plotters — they scale to any size without quality
+  loss, unlike skeletonization of filled fonts. The `font_family` field
+  on `ObjectKind::Text` stores the Hershey font id (e.g. `"futuram"`)
+  when `single_line` is true; `list_hershey_fonts` exposes the available
+  fonts to the frontend, and the font picker in
+  `ObjectPropertiesPanel` shows Hershey variants when `singleLine` is on,
+  system fonts when off. Called from both `object_to_outlines` (GCode
+  export) and `get_text_outlines` (canvas preview) when `single_line`
+  is true.
 - **`fill::hatch_fill`** (`fill.rs`) owns fill-specific path generation:
   `lyon_algorithms` hatch fill. Core branches on `object.fill` bool, not
   on fill algorithm. `PenConfig` (nib size in mm) drives scan-line
