@@ -199,7 +199,7 @@ pub fn export_gcode(
             }
             let first = path.points[0];
             gcode.push_str(&format!(
-                "G00 X{} Y{}{}\n",
+                "G0 X{} Y{}{}\n",
                 format_coord(first.0, precision),
                 format_coord(first.1, precision),
                 travel_feed
@@ -213,7 +213,7 @@ pub fn export_gcode(
 
             for &(x, y) in &path.points[1..] {
                 gcode.push_str(&format!(
-                    "G01 X{} Y{}{}\n",
+                    "G1 X{} Y{}{}\n",
                     format_coord(x, precision),
                     format_coord(y, precision),
                     draw_feed
