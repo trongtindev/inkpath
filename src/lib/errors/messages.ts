@@ -14,5 +14,6 @@ export const ERROR_MESSAGE_KEYS: Record<AppErrorCode, string> = {
   "glyph-outline-failed": "errors.glyph-outline-failed",
   "missing-pen-commands": "errors.missing-pen-commands",
   "gcode-write-failed": "errors.gcode-write-failed",
+  "thumbnail-render-failed": "errors.thumbnail-render-failed",
   "image-read-failed": "errors.image-read-failed",
 };

@@ -3,6 +3,7 @@ pub mod fill;
 pub mod firmware;
 pub mod font;
 pub mod format;
+pub mod thumb;
 pub mod vectorize;
 
 use std::sync::Mutex;
@@ -87,53 +88,12 @@ pub fn export_gcode(
         state.objects.iter().filter(|o| !o.is_deleted).collect();
     objects.sort_by_key(|o| o.pen_id);
 
-    gcode.push_str(&format!("; Objects: {}\n", objects.len()));
-    if !objects.is_empty() {
-        gcode.push_str("; --- Object list ---\n");
-        for (i, obj) in objects.iter().enumerate() {
-            gcode.push_str(&format!(
-                "; [{}] pen:{} \"{}\"\n",
-                i,
-                obj.pen_id,
-                obj.display_name(),
-            ));
-        }
-    }
-    gcode.push('\n');
-
-    if !macros.job_start.is_empty() {
-        gcode.push_str(&macros.job_start);
-        gcode.push('\n');
-    }
-    if let Some(ref accel) = accel_setup {
-        gcode.push_str(accel);
-    }
-
-    let mut current_pen: Option<u32> = None;
-    for (obj_index, object) in objects.iter().enumerate() {
-        if current_pen.is_some() && current_pen.unwrap() != object.pen_id {
-            if !macros.tool_change.is_empty() {
-                gcode.push_str(&macros.tool_change);
-                gcode.push('\n');
-            }
-            if let Some(tc) = profile.default_tool_change_command(object.pen_id) {
-                gcode.push_str(&tc);
-                gcode.push('\n');
-            }
-        }
-        current_pen = Some(object.pen_id);
-
-        // Per-object comment + firmware exclude marker
-        gcode.push_str(&format!(
-            "; --- Object [{}]: \"{}\" ---\n",
-            obj_index,
-            object.display_name(),
-        ));
-        if let Some(marker) = profile.exclude_object_start(obj_index as u32, &object.display_name()) {
-            gcode.push_str(&marker);
-            gcode.push('\n');
-        }
-
+    // Pre-compute flattened paths per object (bed-space, pre-coords-transform).
+    // Needed once for both the thumbnail preview and the GCode emission loop,
+    // so font shaping / outline extraction / hatch fill don't run twice.
+    let mut object_paths: Vec<(&crate::document::DocumentObject, Vec<FlattenedPath>)> =
+        Vec::with_capacity(objects.len());
+    for object in &objects {
         let outlines = object_to_outlines(object, &db)
             .map_err(|e| AppError::new(e.code))?;
 
@@ -157,10 +117,83 @@ pub fn export_gcode(
                 })
                 .collect()
         };
+        object_paths.push((*object, paths));
+    }
 
-        let paths = coords::transform_paths(paths, machine);
+    gcode.push_str(&format!("; Objects: {}\n", objects.len()));
+    if !objects.is_empty() {
+        gcode.push_str("; --- Object list ---\n");
+        for (i, obj) in objects.iter().enumerate() {
+            gcode.push_str(&format!(
+                "; [{}] pen:{} \"{}\"\n",
+                i,
+                obj.pen_id,
+                obj.display_name(),
+            ));
+        }
+    }
+    gcode.push('\n');
 
-        for path in &paths {
+    // --- Thumbnail (Mainsail/Fluidd/Orca-compatible preview) ---
+    if machine.embed_thumbnail {
+        let all_paths: Vec<&FlattenedPath> = object_paths
+            .iter()
+            .flat_map(|(_, p)| p.iter())
+            .collect();
+        match thumb::generate_thumbnail_block(&all_paths, machine.thumbnail_size_px) {
+            Ok(block) if !block.is_empty() => {
+                gcode.push_str(&block);
+            }
+            Ok(_) => {}
+            Err(e) => {
+                tracing::warn!(
+                    source = %format!("{:?}", e),
+                    "thumbnail render failed, skipping"
+                );
+            }
+        }
+    }
+
+    if !macros.job_start.is_empty() {
+        gcode.push_str(&macros.job_start);
+        gcode.push('\n');
+    }
+    if let Some(ref accel) = accel_setup {
+        gcode.push_str(accel);
+    }
+
+    // Transform bed-space paths to GCode coordinates (origin corner, offset).
+    let object_paths: Vec<(&crate::document::DocumentObject, Vec<FlattenedPath>)> = object_paths
+        .into_iter()
+        .map(|(obj, paths)| (obj, coords::transform_paths(paths, machine)))
+        .collect();
+
+    let mut current_pen: Option<u32> = None;
+    for (obj_index, (object, paths)) in object_paths.iter().enumerate() {
+        if current_pen.is_some() && current_pen.unwrap() != object.pen_id {
+            if !macros.tool_change.is_empty() {
+                gcode.push_str(&macros.tool_change);
+                gcode.push('\n');
+            }
+            if let Some(tc) = profile.default_tool_change_command(object.pen_id) {
+                gcode.push_str(&tc);
+                gcode.push('\n');
+            }
+        }
+        current_pen = Some(object.pen_id);
+
+        // Per-object comment + firmware exclude marker
+        gcode.push_str(&format!(
+            "; --- Object [{}]: \"{}\" ---\n",
+            obj_index,
+            object.display_name(),
+        ));
+        if let Some(marker) = profile.exclude_object_start(obj_index as u32, &object.display_name()) {
+            gcode.push_str(&marker);
+            gcode.push('\n');
+        }
+
+        for path in paths {
             if path.points.is_empty() {
                 continue;
             }

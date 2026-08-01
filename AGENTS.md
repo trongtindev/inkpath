@@ -374,7 +374,8 @@ spacing — `fill.rs` uses it as the scan-line interval. Motion settings
 (`travel_velocity_mm_per_min`, `draw_velocity_mm_per_min`,
 `travel_accel_mm_per_s2`, `draw_accel_mm_per_s2`) and output/editor
 defaults (`flatten_tolerance_mm`, `gcode_coord_precision`, `default_text`,
-`default_font_size_mm`, `clone_offset_mm`) all live on `MachineSettings`
+`default_font_size_mm`, `clone_offset_mm`, `embed_thumbnail`,
+`thumbnail_size_px`) all live on `MachineSettings`
 with defaults from named constants, not magic numbers.
 
 ### Generated TypeScript bindings
@@ -543,7 +544,7 @@ only ever receives the bare `code`.
 ### GCode generation
 
 GCode generation lives in [`src-tauri/src/gcode/`](src-tauri/src/gcode/)
-(mod, format, firmware, vectorize, coords, fill, font). The pipeline is
+(mod, format, firmware, vectorize, coords, fill, font, thumb). The pipeline is
 hardcoded and kind-agnostic: it owns the structure (job start → pen down →
 draw → pen up → ... → job end), and never branches on `ObjectKind` or
 `PenLiftKind` — those are dispatched to the modules that own them.
@@ -581,6 +582,15 @@ draw → pen up → ... → job end), and never branches on `ObjectKind` or
   hooks (`jobStart`/`jobEnd`/`beforePenDown`/`afterPenDown`/
   `afterPenUp`/`toolChange`/`layerChange`) mapped to the vpype-gcode
   structure. Non-empty macro = emitted verbatim at the hook point.
+- **`thumb`** (`thumb.rs`) owns thumbnail rendering + encoding: renders
+  the document's flattened paths (bed-space, pre-coords-transform) to a
+  PNG via the `image` crate, base64-encodes it, and wraps it in the
+  `; THUMBNAIL BEGIN`/`; THUMBNAIL END` block that Mainsail/Fluidd/Orca
+  Slicer read for their job-list preview. `mod.rs` calls it once in the
+  header; failure is non-fatal (logged + skipped, GCode still exports).
+  Gated by `MachineSettings.embed_thumbnail`; size by
+  `thumbnail_size_px` (clamped to `THUMBNAIL_MIN_SIZE_PX`..=
+  `THUMBNAIL_MAX_SIZE_PX`).
 
 **Coordinate convention**: axes-point-inward. All coordinates are
 positive within the bed, regardless of `OriginCorner` — `coords.rs`

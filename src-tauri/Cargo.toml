@@ -33,3 +33,4 @@ lyon_path = "1.0"
 kurbo = "0.11"
 base64 = "0.22"
 chrono = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }

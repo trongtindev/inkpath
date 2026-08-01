@@ -284,5 +284,7 @@ mod tests {
         assert_eq!(settings.machine.default_text, "Text");
         assert_eq!(settings.machine.default_font_size_mm, 10.0);
         assert_eq!(settings.machine.clone_offset_mm, 10.0);
+        assert!(settings.machine.embed_thumbnail);
+        assert_eq!(settings.machine.thumbnail_size_px, crate::machine::THUMBNAIL_DEFAULT_SIZE_PX);
     }
 }

@@ -71,7 +71,10 @@
         "gcodeCoordPrecision": "GCode coordinate precision (decimals)",
         "defaultText": "Default text",
         "defaultFontSizeMm": "Default font size (mm)",
-        "cloneOffsetMm": "Clone offset (mm)"
+        "cloneOffsetMm": "Clone offset (mm)",
+        "embedThumbnail": "Embed thumbnail in GCode",
+        "thumbnailSizePx": "Thumbnail size (px)",
+        "thumbnailHelp": "Embeds a base64 PNG preview in the GCode header. Mainsail, Fluidd, and other Klipper frontends display it in their job list."
       }
     },
     "originCorner": {
@@ -135,6 +138,7 @@
     "glyph-outline-failed": "Glyph outline extraction failed",
     "missing-pen-commands": "Pen commands are required (set Pen lift to Z-Axis/Servo, or fill penDownCommand/penUpCommand in Macros)",
     "gcode-write-failed": "Failed to write GCode file",
+    "thumbnail-render-failed": "Failed to generate GCode thumbnail",
     "image-read-failed": "Couldn't read the image file"
   },
   "preferences": {

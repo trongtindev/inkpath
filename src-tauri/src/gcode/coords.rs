@@ -52,7 +52,7 @@ mod tests {
     use super::*;
     use crate::machine::{
         FLATTEN_DEFAULT_TOLERANCE_MM, GCODE_COORD_PRECISION_DEFAULT, Firmware, GcodeMacros,
-        PenConfig, PenLiftConfig,
+        PenConfig, PenLiftConfig, THUMBNAIL_DEFAULT_SIZE_PX,
     };
 
     fn settings_zero_offset(corner: OriginCorner) -> MachineSettings {
@@ -74,6 +74,8 @@ mod tests {
             default_text: "Text".to_string(),
             default_font_size_mm: 10.0,
             clone_offset_mm: 10.0,
+            embed_thumbnail: true,
+            thumbnail_size_px: THUMBNAIL_DEFAULT_SIZE_PX,
         }
     }
 

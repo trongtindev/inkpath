@@ -170,16 +170,19 @@ pub enum GcodeErrorCode {
     MissingPenCommands,
     #[serde(rename = "gcode-write-failed")]
     GcodeWriteFailed,
+    #[serde(rename = "thumbnail-render-failed")]
+    ThumbnailRenderFailed,
 }
 
 impl ErrorCode for GcodeErrorCode {}
 
 impl GcodeErrorCode {
-    pub const ALL: [GcodeErrorCode; 4] = [
+    pub const ALL: [GcodeErrorCode; 5] = [
         GcodeErrorCode::FontLoadFailed,
         GcodeErrorCode::GlyphOutlineFailed,
         GcodeErrorCode::MissingPenCommands,
         GcodeErrorCode::GcodeWriteFailed,
+        GcodeErrorCode::ThumbnailRenderFailed,
     ];
 }
 

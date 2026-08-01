@@ -112,6 +112,10 @@ pub const SERVO_ANGLE_MAX: f64 = 180.0;
 pub const FLATTEN_DEFAULT_TOLERANCE_MM: f64 = 0.05;
 /// Default decimal places for GCode coordinate output.
 pub const GCODE_COORD_PRECISION_DEFAULT: usize = 3;
+/// Default thumbnail edge size in pixels. Matches the large preview size
+/// Orca Slicer/PrusaSlicer emit, which Mainsail/Fluidd display in their
+/// job list.
+pub const THUMBNAIL_DEFAULT_SIZE_PX: u32 = 220;
 
 /// Pen-lift mechanism configuration. Owns the pen up/down *content* — the
 /// `FirmwareGcodeProfile` trait owns the *syntax* (servo command format per
@@ -190,6 +194,15 @@ pub struct MachineSettings {
     pub default_text: String,
     pub default_font_size_mm: f64,
     pub clone_offset_mm: f64,
+    /// Whether to embed a base64-encoded PNG thumbnail in the GCode
+    /// header. Mainsail/Fluidd read the `; THUMBNAIL BEGIN` block to
+    /// show a preview in their job list. Disabled for controllers that
+    /// don't support it or when the user prefers a smaller file.
+    pub embed_thumbnail: bool,
+    /// Edge size in pixels for the embedded thumbnail (square). Clamped
+    /// to [`THUMBNAIL_MIN_SIZE_PX`]..=[`THUMBNAIL_MAX_SIZE_PX`] at export
+    /// time.
+    pub thumbnail_size_px: u32,
 }
 
 impl Default for MachineSettings {
@@ -212,6 +225,8 @@ impl Default for MachineSettings {
             default_text: "Text".to_string(),
             default_font_size_mm: 10.0,
             clone_offset_mm: 10.0,
+            embed_thumbnail: true,
+            thumbnail_size_px: THUMBNAIL_DEFAULT_SIZE_PX,
         }
     }
 }

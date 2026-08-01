@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { translateKey } from "@/lib/i18n";
 import { setMachineSettings, useMachineSettings, useMachineSettingsUiStore } from "@/lib/machine/store";
@@ -450,6 +451,33 @@ export function MachineSettingsDialog() {
                     }
                   />
                 </div>
+                <Separator />
+                <div className="flex items-center gap-3">
+                  <Switch
+                    id="embed-thumbnail"
+                    checked={formState.embedThumbnail}
+                    onCheckedChange={(checked) =>
+                      setFormState((prev) => ({ ...prev, embedThumbnail: checked }))
+                    }
+                  />
+                  <Label htmlFor="embed-thumbnail">{t("machine.dialog.output.embedThumbnail")}</Label>
+                </div>
+                <p className="text-sm text-muted-foreground">{t("machine.dialog.output.thumbnailHelp")}</p>
+                {formState.embedThumbnail && (
+                  <div className="grid gap-2">
+                    <Label htmlFor="thumbnail-size">{t("machine.dialog.output.thumbnailSizePx")}</Label>
+                    <Input
+                      id="thumbnail-size"
+                      type="number"
+                      min={16}
+                      max={1024}
+                      value={formState.thumbnailSizePx}
+                      onChange={(event) =>
+                        setFormState((prev) => ({ ...prev, thumbnailSizePx: Number(event.target.value) }))
+                      }
+                    />
+                  </div>
+                )}
               </TabsContent>
             </div>
           </Tabs>
