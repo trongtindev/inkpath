@@ -75,6 +75,22 @@ describe the current design only. A sentence explaining what's no longer
 there is still a trace of the old approach, just inverted, and it rots the
 same way a leftover comment does.
 
+## Keeping feature docs and README current
+
+Feature overviews live in [`docs/features/`](docs/features/) (one file per
+feature) and are linked from the Features section of [`README.md`](README.md).
+Whenever a code change adds, removes, or changes a user-facing feature —
+new capability, renamed dialog, removed tool, changed behavior — update the
+matching `docs/features/<feature>.md` and the README Features list in the
+same change, the same discipline as keeping AGENTS.md current (above). A
+new feature gets a new `docs/features/<feature>.md` file and a new bullet
+in the README Features list; a removed feature has its doc file deleted and
+its README bullet removed. Don't leave a doc that describes a feature that
+no longer exists, and don't leave a feature undocumented. The feature docs
+are overviews (what it does, key files, how it fits) — AGENTS.md remains the
+detailed agent-facing implementation guide; don't duplicate AGENTS.md's
+implementation detail into the feature docs, point to it instead.
+
 ## Architecture
 
 ### State ownership: backend holds the app, frontend holds the UI
