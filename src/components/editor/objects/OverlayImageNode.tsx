@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useObjectDrag } from "@/hooks/use-object-drag";
 import type { ZoomTransform } from "@/hooks/use-zoom-pan";
+import type { SnapContext } from "@/lib/editor/snap";
 import { useOverlayStore } from "@/lib/overlay/store";
 import type { OverlayImage } from "@/lib/overlay/types";
+import { useEditorPreferences } from "@/lib/preferences/store";
 
 interface OverlayImageNodeProps {
 	image: OverlayImage;
@@ -11,6 +13,7 @@ interface OverlayImageNodeProps {
 
 export function OverlayImageNode({ image, transform }: OverlayImageNodeProps) {
 	const updateImage = useOverlayStore((s) => s.updateImage);
+	const editorPrefs = useEditorPreferences();
 	const [dragPos, setDragPos] = useState<{ xMm: number; yMm: number } | null>(
 		null,
 	);
@@ -19,8 +22,18 @@ export function OverlayImageNode({ image, transform }: OverlayImageNodeProps) {
 		? { x: dragPos.xMm - image.xMm, y: dragPos.yMm - image.yMm }
 		: { x: 0, y: 0 };
 
+	const snap: SnapContext = {
+		enabled: editorPrefs.snapEnabled,
+		snapToObjects: false,
+		mode: editorPrefs.snapMode,
+		stepMm: editorPrefs.snapStepMm,
+		objects: [],
+		draggedId: null,
+	};
+
 	const drag = useObjectDrag({
 		transform,
+		snap,
 		onStart: () => {
 			setDragPos({ xMm: image.xMm, yMm: image.yMm });
 		},

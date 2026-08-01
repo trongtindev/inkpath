@@ -304,7 +304,11 @@ new Tauri commands or window permissions need to be added there.
 bed as an SVG, with [`CanvasGrid`](src/components/editor/CanvasGrid.tsx) and
 [`Ruler`](src/components/editor/Ruler.tsx) (ruler tick math in
 [`src/lib/editor/ticks.ts`](src/lib/editor/ticks.ts)) as children that read
-the shared zoom/pan transform. Pan/zoom itself is `d3-zoom`/`d3-selection`
+the shared zoom/pan transform. `CanvasGrid` draws a major grid pattern at
+the "nice" step from `pickStepMm(scale)` and, when `gridMinorLinesEnabled`
+is on, a dimmer minor pattern at `majorStep / gridMinorDivisions` underneath
+it — both are SVG `<pattern>` elements, scale-invariant stroke widths
+divided by `transform.k`. Pan/zoom itself is `d3-zoom`/`d3-selection`
 wired up in [`use-zoom-pan.ts`](src/hooks/use-zoom-pan.ts), which returns an
 SVG ref plus a `{x, y, k}` transform applied via SVG `transform` attributes
 rather than CSS. Pan is bound to the right mouse button (left-click is
@@ -323,9 +327,17 @@ renders text objects as `<path>` elements (not `<text>`) using glyph
 outline data from the Rust `get_text_outlines` command — WYSIWYG with
 export. Drag-to-move is `d3-drag` wired in
 [`use-object-drag.ts`](src/hooks/use-object-drag.ts): local `useState`
-during drag (0 IPC per tick), commit to backend only on "end". Live grid
-snap during drag — the object jumps to grid lines as the pointer moves,
-not only on release. d3-drag's `event.x`/`event.y` are the pointer's
+during drag (0 IPC per tick), commit to backend only on "end". Live snap
+during drag — the object jumps to grid lines (and, when `snapToObjects`
+is on, to nearby objects' positions) as the pointer moves, not only on
+release. Snap is configured by `EditorPreferences` (see "App
+settings/prefs and boot" below): `snapEnabled` toggles it, `snapMode`
+selects between `zoom-level` (adaptive step from `pickStepMm`, the
+default) and `fixed-mm` (user-supplied `snapStepMm`), and
+`snapToObjects` adds object-origin snap targets within a screen-pixel
+threshold. The snap logic lives in
+[`src/lib/editor/snap.ts`](src/lib/editor/snap.ts)'s `snapPosition()`,
+called from `useObjectDrag` via a `SnapContext` ref. d3-drag's `event.x`/`event.y` are the pointer's
 position in the **container's** coordinate system — the container is the
 drag-bound element's `parentNode` (the zoom/pan `<g>`), so they are
 absolute bed-mm, used directly (NOT relative to the object — adding the

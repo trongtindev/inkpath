@@ -159,7 +159,24 @@
 		},
 		"editor": {
 			"autoCenterOnSelect": "Auto-center on selection",
-			"autoCenterOnSelectHelp": "When enabled, clicking an object in the object list pans the editor view to center on it."
+			"autoCenterOnSelectHelp": "When enabled, clicking an object in the object list pans the editor view to center on it.",
+			"snap": {
+				"enabled": "Enable snap",
+				"enabledHelp": "When enabled, dragging an object snaps it to grid lines.",
+				"toObjects": "Snap to objects",
+				"toObjectsHelp": "Also snap to other objects' positions when dragging nearby.",
+				"mode": {
+					"label": "Snap mode",
+					"zoomLevel": "Zoom level (adaptive)",
+					"fixedMm": "Fixed step (mm)"
+				},
+				"stepMm": "Snap step (mm)"
+			},
+			"grid": {
+				"minorLines": "Show minor grid lines",
+				"minorLinesHelp": "Draw dimmed lines between major grid lines for finer spacing.",
+				"minorDivisions": "Minor divisions per major line"
+			}
 		}
 	},
 	"pageSetup": {

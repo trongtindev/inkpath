@@ -19,6 +19,11 @@ export const PAGE_BORDER_OPACITY = 0.5;
 // --- CanvasGrid ---
 export const GRID_LINE_STROKE_WIDTH = 1;
 export const GRID_EXTENT_MM = 10000;
+// Minor grid lines: dimmer lines drawn between major lines at
+// `majorStep / minorDivisions`. Lower opacity so major lines (5/10/15…)
+// stay visually dominant.
+export const GRID_MINOR_LINE_STROKE_WIDTH = 0.3;
+export const GRID_MINOR_LINE_OPACITY = 0.15;
 
 // --- OriginAxisGizmo ---
 export const ORIGIN_AXIS_LENGTH_MM = 12;

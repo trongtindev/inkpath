@@ -23,10 +23,7 @@ pub fn bed_to_gcode(x_mm: f64, y_mm: f64, settings: &AppSettings) -> (f64, f64) 
     (gcode_x, gcode_y)
 }
 
-pub fn transform_paths(
-    paths: Vec<FlattenedPath>,
-    settings: &AppSettings,
-) -> Vec<FlattenedPath> {
+pub fn transform_paths(paths: Vec<FlattenedPath>, settings: &AppSettings) -> Vec<FlattenedPath> {
     paths
         .into_iter()
         .map(|path| FlattenedPath {

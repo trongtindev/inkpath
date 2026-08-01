@@ -47,7 +47,15 @@ const mockSettings: AppSettings = {
 		embedThumbnail: false,
 		thumbnailSizePx: 64,
 	},
-	editor: { autoCenterOnSelect: true },
+	editor: {
+		autoCenterOnSelect: true,
+		snapEnabled: true,
+		snapToObjects: false,
+		snapMode: "zoom-level",
+		snapStepMm: 1,
+		gridMinorLinesEnabled: false,
+		gridMinorDivisions: 5,
+	},
 	pageSetup: {
 		pageSize: "a4",
 		customWidthMm: 210,

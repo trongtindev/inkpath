@@ -7,7 +7,9 @@ import {
 	OUTLINE_DEBOUNCE_MS,
 	TEXT_STROKE_WIDTH,
 } from "@/lib/editor/canvas-constants";
+import type { SnapContext } from "@/lib/editor/snap";
 import { getTextOutlinesCached } from "@/lib/gcode/textOutlines";
+import { useEditorPreferences } from "@/lib/preferences/store";
 
 interface TextObjectNodeProps {
 	object: DocumentObject;
@@ -25,8 +27,19 @@ export function TextObjectNode({
 	const markHistory = useDocumentStore((s) => s.markHistory);
 	const bailToMark = useDocumentStore((s) => s.bailToMark);
 	const selectedId = useDocumentStore((s) => s.selectedId);
+	const objects = useDocumentStore((s) => s.objects);
+	const editorPrefs = useEditorPreferences();
 
 	const isSelected = selectedId === object.id;
+
+	const snap: SnapContext = {
+		enabled: editorPrefs.snapEnabled,
+		snapToObjects: editorPrefs.snapToObjects,
+		mode: editorPrefs.snapMode,
+		stepMm: editorPrefs.snapStepMm,
+		objects,
+		draggedId: object.id,
+	};
 
 	// Local position during drag — ephemeral UI state, 0 IPC per tick.
 	// Store's reconciled objects becomes source of truth again after commit.
@@ -64,6 +77,7 @@ export function TextObjectNode({
 
 	const drag = useObjectDrag({
 		transform,
+		snap,
 		onStart: () => {
 			markHistory();
 			setDragPos({ xMm: object.xMm, yMm: object.yMm });

@@ -125,9 +125,7 @@ fn migrate_value(mut value: Value) -> Value {
                 // own scope: remove from `machine` first, then insert into
                 // `pageSetup`.
                 let moved: Option<(Value, Value)> = {
-                    let machine = value
-                        .get_mut("machine")
-                        .and_then(|m| m.as_object_mut());
+                    let machine = value.get_mut("machine").and_then(|m| m.as_object_mut());
                     if let Some(machine) = machine {
                         let x = machine.remove("pageOffsetXMm");
                         let y = machine.remove("pageOffsetYMm");
@@ -137,17 +135,15 @@ fn migrate_value(mut value: Value) -> Value {
                     }
                 };
                 if let Some((x, y)) = moved {
-                    let page_setup = value
-                        .as_object_mut()
-                        .and_then(|map| {
-                            if !map.contains_key("pageSetup") {
-                                map.insert(
-                                    "pageSetup".into(),
-                    serde_json::Value::Object(serde_json::Map::new()),
-                                );
-                            }
-                            map.get_mut("pageSetup").and_then(|p| p.as_object_mut())
-                        });
+                    let page_setup = value.as_object_mut().and_then(|map| {
+                        if !map.contains_key("pageSetup") {
+                            map.insert(
+                                "pageSetup".into(),
+                                serde_json::Value::Object(serde_json::Map::new()),
+                            );
+                        }
+                        map.get_mut("pageSetup").and_then(|p| p.as_object_mut())
+                    });
                     if let Some(page_setup) = page_setup {
                         page_setup.insert("pageOffsetXMm".into(), x);
                         page_setup.insert("pageOffsetYMm".into(), y);

@@ -2,11 +2,11 @@ import { type D3DragEvent, drag } from "d3-drag";
 import { select } from "d3-selection";
 import { useEffect, useRef } from "react";
 import type { ZoomTransform } from "@/hooks/use-zoom-pan";
-import { snapToGrid } from "@/lib/editor/snap";
-import { pickStepMm } from "@/lib/editor/ticks";
+import { type SnapContext, snapPosition } from "@/lib/editor/snap";
 
 export interface UseObjectDragOptions {
 	transform: ZoomTransform;
+	snap: SnapContext;
 	onStart?: () => void;
 	onMove?: (xMm: number, yMm: number) => void;
 	onEnd?: (xMm: number, yMm: number) => void;
@@ -36,6 +36,7 @@ export interface UseObjectDragOptions {
  */
 export function useObjectDrag({
 	transform,
+	snap,
 	onStart,
 	onMove,
 	onEnd,
@@ -46,6 +47,9 @@ export function useObjectDrag({
 
 	const transformRef = useRef(transform);
 	transformRef.current = transform;
+
+	const snapRef = useRef(snap);
+	snapRef.current = snap;
 
 	const nodeRef = useRef<SVGGElement | null>(null);
 
@@ -63,17 +67,15 @@ export function useObjectDrag({
 			.on("drag", (event: D3DragEvent<SVGGElement, unknown, unknown>) => {
 				dragged = true;
 				const t = transformRef.current;
-				const stepMm = pickStepMm(t.k);
-				const xMm = snapToGrid(event.x, stepMm);
-				const yMm = snapToGrid(event.y, stepMm);
+				const ctx = snapRef.current;
+				const { x: xMm, y: yMm } = snapPosition(event.x, event.y, ctx, t.k);
 				callbacksRef.current.onMove?.(xMm, yMm);
 			})
 			.on("end", (event: D3DragEvent<SVGGElement, unknown, unknown>) => {
 				if (!dragged) return;
 				const t = transformRef.current;
-				const stepMm = pickStepMm(t.k);
-				const xMm = snapToGrid(event.x, stepMm);
-				const yMm = snapToGrid(event.y, stepMm);
+				const ctx = snapRef.current;
+				const { x: xMm, y: yMm } = snapPosition(event.x, event.y, ctx, t.k);
 				callbacksRef.current.onEnd?.(xMm, yMm);
 			});
 

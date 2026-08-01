@@ -12,13 +12,18 @@ as an SVG, with document objects placed on top.
   via SVG `transform` attributes, not CSS.
 - **Grid** (`CanvasGrid`) and **ruler** (`Ruler`) as children that read the
   shared zoom/pan transform. Ruler tick math lives in `src/lib/editor/ticks.ts`.
+  When `gridMinorLinesEnabled` is on, a dimmer minor pattern draws at
+  `majorStep / gridMinorDivisions` underneath the major pattern.
 - **Origin gizmo** (`OriginAxisGizmo`) draws X/Y axis arrows at the origin
   corner, accounting for page offset.
 - **Document objects** render as SVG children of the zoom/pan `<g>` group.
   Text objects render as `<path>` elements (not `<text>`) using glyph outline
   data — WYSIWYG with export.
 - **Drag-to-move** via `d3-drag`: local `useState` during drag (0 IPC per
-  tick), commits to backend only on "end". Live grid snap during drag.
+  tick), commits to backend only on "end". Live snap during drag — grid
+  lines and optionally nearby objects' positions. Snap is configured by
+  `EditorPreferences` (`snapEnabled`, `snapMode`, `snapStepMm`,
+  `snapToObjects`).
 - **Selection overlay** draws a dashed bounding box around the selected
   object.
 
@@ -33,7 +38,7 @@ as an SVG, with document objects placed on top.
 - `src/hooks/use-zoom-pan.ts` — d3-zoom wiring
 - `src/hooks/use-object-drag.ts` — d3-drag wiring
 - `src/lib/editor/canvas-constants.ts` — visual constants (no magic numbers)
-- `src/lib/editor/snap.ts` — grid snap math
+- `src/lib/editor/snap.ts` — snap logic (grid + object snap)
 - `src/lib/editor/ticks.ts` — ruler tick spacing
 
 ## Layout

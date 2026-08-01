@@ -14,7 +14,10 @@ import { useMachineSettings } from "@/lib/machine/store";
 import { useOverlayStore } from "@/lib/overlay/store";
 import { usePageOptions } from "@/lib/page/options";
 import { usePageSetup } from "@/lib/page/store";
-import { usePreferencesUiStore } from "@/lib/preferences/store";
+import {
+	useEditorPreferences,
+	usePreferencesUiStore,
+} from "@/lib/preferences/store";
 import { CanvasGrid } from "./CanvasGrid";
 import { OriginAxisGizmo } from "./OriginAxisGizmo";
 import { OverlayImageNode } from "./objects/OverlayImageNode";
@@ -25,6 +28,7 @@ import { Ruler } from "./Ruler";
 export function EditorCanvas() {
 	const { t } = useTranslation();
 	const { bedWidthMm, bedHeightMm, originCorner } = useMachineSettings();
+	const editorPrefs = useEditorPreferences();
 	const pageSetup = usePageSetup();
 	const { pageOffsetXMm, pageOffsetYMm } = pageSetup;
 	const pageOptions = usePageOptions();
@@ -140,7 +144,11 @@ export function EditorCanvas() {
 					<g
 						transform={`translate(${transform.x} ${transform.y}) scale(${transform.k})`}
 					>
-						<CanvasGrid scale={transform.k} />
+						<CanvasGrid
+							scale={transform.k}
+							minorLinesEnabled={editorPrefs.gridMinorLinesEnabled}
+							minorDivisions={editorPrefs.gridMinorDivisions}
+						/>
 						<rect
 							x={0}
 							y={0}
