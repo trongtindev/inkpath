@@ -12,31 +12,33 @@ import type { OverlayImage } from "./types";
  * local.
  */
 interface OverlayStoreState {
-  images: OverlayImage[];
-  addImage: (image: OverlayImage) => void;
-  updateImage: (id: string, patch: Partial<OverlayImage>) => void;
-  deleteImage: (id: string) => void;
+	images: OverlayImage[];
+	addImage: (image: OverlayImage) => void;
+	updateImage: (id: string, patch: Partial<OverlayImage>) => void;
+	deleteImage: (id: string) => void;
 }
 
 export const useOverlayStore = create<OverlayStoreState>((set) => ({
-  images: [],
-  addImage: (image) => set((state) => ({ images: [...state.images, image] })),
-  updateImage: (id, patch) =>
-    set((state) => ({
-      images: state.images.map((img) => (img.id === id ? { ...img, ...patch } : img)),
-    })),
-  deleteImage: (id) =>
-    set((state) => ({ images: state.images.filter((img) => img.id !== id) })),
+	images: [],
+	addImage: (image) => set((state) => ({ images: [...state.images, image] })),
+	updateImage: (id, patch) =>
+		set((state) => ({
+			images: state.images.map((img) =>
+				img.id === id ? { ...img, ...patch } : img,
+			),
+		})),
+	deleteImage: (id) =>
+		set((state) => ({ images: state.images.filter((img) => img.id !== id) })),
 }));
 
 interface PageSetupUiState {
-  isPageSetupDialogOpen: boolean;
-  openPageSetupDialog: () => void;
-  closePageSetupDialog: () => void;
+	isPageSetupDialogOpen: boolean;
+	openPageSetupDialog: () => void;
+	closePageSetupDialog: () => void;
 }
 
 export const usePageSetupUiStore = create<PageSetupUiState>((set) => ({
-  isPageSetupDialogOpen: false,
-  openPageSetupDialog: () => set({ isPageSetupDialogOpen: true }),
-  closePageSetupDialog: () => set({ isPageSetupDialogOpen: false }),
+	isPageSetupDialogOpen: false,
+	openPageSetupDialog: () => set({ isPageSetupDialogOpen: true }),
+	closePageSetupDialog: () => set({ isPageSetupDialogOpen: false }),
 }));

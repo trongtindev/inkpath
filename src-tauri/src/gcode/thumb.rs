@@ -103,9 +103,17 @@ fn render_png(paths: &[&FlattenedPath], size: u32) -> Result<Vec<u8>, AppError<G
     let bh = max_y - min_y;
     let avail = (size as f64) - 2.0 * THUMBNAIL_PADDING_PX;
     let scale = if bw >= bh {
-        if bw > 0.0 { avail / bw } else { 1.0 }
+        if bw > 0.0 {
+            avail / bw
+        } else {
+            1.0
+        }
     } else {
-        if bh > 0.0 { avail / bh } else { 1.0 }
+        if bh > 0.0 {
+            avail / bh
+        } else {
+            1.0
+        }
     };
 
     let draw_w = bw * scale;
@@ -191,7 +199,9 @@ fn format_block(b64: &str, width: u32, height: u32) -> String {
     let mut out = String::new();
     out.push_str(&format!(
         "; thumbnail begin {} {} {}\n",
-        width, height, b64.len()
+        width,
+        height,
+        b64.len()
     ));
     for chunk in b64.as_bytes().chunks(BASE64_LINE_WIDTH) {
         out.push_str("; ");

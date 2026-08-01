@@ -1,1 +1,1 @@
-export type { PageSize, PageSetup, PageSizeOption } from "@/generated/types";
+export type { PageSetup, PageSize, PageSizeOption } from "@/generated/types";

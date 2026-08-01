@@ -4,5 +4,5 @@
  * `CanvasGrid` is currently drawing.
  */
 export function snapToGrid(valueMm: number, stepMm: number): number {
-  return Math.round(valueMm / stepMm) * stepMm;
+	return Math.round(valueMm / stepMm) * stepMm;
 }

@@ -3,4 +3,9 @@
 // src/generated/) - Rust is the source of truth for these shapes, don't
 // hand-declare them here. Rebuild once (`pnpm dev` or `cargo build` in
 // src-tauri) and commit the result after changing document.rs.
-export type { DocumentObject, ObjectKind, DocumentSnapshot, DocumentErrorCode } from "@/generated/types";
+export type {
+	DocumentErrorCode,
+	DocumentObject,
+	DocumentSnapshot,
+	ObjectKind,
+} from "@/generated/types";

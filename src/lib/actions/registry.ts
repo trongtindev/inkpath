@@ -11,15 +11,15 @@ const handlers = new Map<ActionId, ActionHandler>();
  * replaces the previous handler.
  */
 export function registerAction(id: ActionId, handler: ActionHandler): void {
-  handlers.set(id, handler);
+	handlers.set(id, handler);
 }
 
 /** Dispatches `id` to its registered handler, if any. */
 export function runAction(id: ActionId): void {
-  const handler = handlers.get(id);
-  if (!handler) {
-    console.warn(`No handler registered for action "${id}"`);
-    return;
-  }
-  handler();
+	const handler = handlers.get(id);
+	if (!handler) {
+		console.warn(`No handler registered for action "${id}"`);
+		return;
+	}
+	handler();
 }

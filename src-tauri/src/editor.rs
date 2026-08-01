@@ -5,18 +5,11 @@ use serde::{Deserialize, Serialize};
 /// so older settings files on disk resolve cleanly.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+#[derive(Default)]
 pub struct EditorPreferences {
     /// When true, clicking an object in the object list pans the editor
     /// canvas to center on that object.
     pub auto_center_on_select: bool,
-}
-
-impl Default for EditorPreferences {
-    fn default() -> Self {
-        Self {
-            auto_center_on_select: false,
-        }
-    }
 }
 
 #[cfg(test)]

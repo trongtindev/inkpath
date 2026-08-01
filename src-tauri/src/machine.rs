@@ -10,9 +10,10 @@ use serde::{Deserialize, Serialize};
 // to enum variants (only explicit per-variant rename), so the generated
 // union in src/generated/types.ts would otherwise silently drift from the
 // actual wire values and break deserialization.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum OriginCorner {
     #[serde(rename = "back-left")]
+    #[default]
     BackLeft,
     #[serde(rename = "back-right")]
     BackRight,
@@ -20,12 +21,6 @@ pub enum OriginCorner {
     FrontLeft,
     #[serde(rename = "front-right")]
     FrontRight,
-}
-
-impl Default for OriginCorner {
-    fn default() -> Self {
-        OriginCorner::BackLeft
-    }
 }
 
 impl OriginCorner {
@@ -44,9 +39,10 @@ impl OriginCorner {
 /// (Rust, not frontend).
 // See the comment on `OriginCorner` above for why each variant has an
 // explicit rename instead of `#[serde(rename_all = "kebab-case")]`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Firmware {
     #[serde(rename = "grbl")]
+    #[default]
     Grbl,
     #[serde(rename = "klipper")]
     Klipper,
@@ -56,14 +52,13 @@ pub enum Firmware {
     Custom,
 }
 
-impl Default for Firmware {
-    fn default() -> Self {
-        Firmware::Grbl
-    }
-}
-
 impl Firmware {
-    pub const ALL: [Firmware; 4] = [Firmware::Grbl, Firmware::Klipper, Firmware::Marlin, Firmware::Custom];
+    pub const ALL: [Firmware; 4] = [
+        Firmware::Grbl,
+        Firmware::Klipper,
+        Firmware::Marlin,
+        Firmware::Custom,
+    ];
 
     pub fn as_str(&self) -> &'static str {
         match self {
@@ -84,20 +79,15 @@ impl Firmware {
 /// so the user must supply `gcodeMacros.penDownCommand`/`penUpCommand`.
 // See the comment on `OriginCorner` above for why each variant has an
 // explicit rename instead of `#[serde(rename_all = "kebab-case")]`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum PenLiftKind {
     #[serde(rename = "z-axis")]
+    #[default]
     ZAxis,
     #[serde(rename = "servo")]
     Servo,
     #[serde(rename = "custom")]
     Custom,
-}
-
-impl Default for PenLiftKind {
-    fn default() -> Self {
-        PenLiftKind::ZAxis
-    }
 }
 
 impl PenLiftKind {
@@ -166,8 +156,8 @@ impl Default for PenConfig {
     }
 }
 
-/// Plotter bed configuration. Owned by the backend as part of `AppSettings`
-/// - the frontend only holds a read-through view of this plus its own
+/// Plotter bed configuration. Owned by the backend as part of `AppSettings`;
+/// the frontend only holds a read-through view of this plus its own
 /// settings-dialog open/closed UI state.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -237,6 +227,7 @@ impl Default for MachineSettings {
 /// determines when it runs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+#[derive(Default)]
 pub struct GcodeMacros {
     /// Runs once, after homing/units setup, before the first move.
     pub job_start: String,
@@ -258,20 +249,6 @@ pub struct GcodeMacros {
     /// derived default. Same required-for-custom/optional-otherwise rule as
     /// `pen_down_command`.
     pub pen_up_command: String,
-}
-
-impl Default for GcodeMacros {
-    fn default() -> Self {
-        Self {
-            job_start: String::new(),
-            job_end: String::new(),
-            before_pen_down: String::new(),
-            after_pen_up: String::new(),
-            tool_change: String::new(),
-            pen_down_command: String::new(),
-            pen_up_command: String::new(),
-        }
-    }
 }
 
 /// Value lists for the `MachineSettingsDialog` dropdowns. Rust remains the
@@ -309,25 +286,55 @@ mod tests {
     /// `OriginCorner`).
     #[test]
     fn origin_corner_serializes_to_kebab_case() {
-        assert_eq!(serde_json::to_string(&OriginCorner::BackLeft).unwrap(), "\"back-left\"");
-        assert_eq!(serde_json::to_string(&OriginCorner::BackRight).unwrap(), "\"back-right\"");
-        assert_eq!(serde_json::to_string(&OriginCorner::FrontLeft).unwrap(), "\"front-left\"");
-        assert_eq!(serde_json::to_string(&OriginCorner::FrontRight).unwrap(), "\"front-right\"");
+        assert_eq!(
+            serde_json::to_string(&OriginCorner::BackLeft).unwrap(),
+            "\"back-left\""
+        );
+        assert_eq!(
+            serde_json::to_string(&OriginCorner::BackRight).unwrap(),
+            "\"back-right\""
+        );
+        assert_eq!(
+            serde_json::to_string(&OriginCorner::FrontLeft).unwrap(),
+            "\"front-left\""
+        );
+        assert_eq!(
+            serde_json::to_string(&OriginCorner::FrontRight).unwrap(),
+            "\"front-right\""
+        );
     }
 
     #[test]
     fn firmware_serializes_to_lowercase() {
         assert_eq!(serde_json::to_string(&Firmware::Grbl).unwrap(), "\"grbl\"");
-        assert_eq!(serde_json::to_string(&Firmware::Klipper).unwrap(), "\"klipper\"");
-        assert_eq!(serde_json::to_string(&Firmware::Marlin).unwrap(), "\"marlin\"");
-        assert_eq!(serde_json::to_string(&Firmware::Custom).unwrap(), "\"custom\"");
+        assert_eq!(
+            serde_json::to_string(&Firmware::Klipper).unwrap(),
+            "\"klipper\""
+        );
+        assert_eq!(
+            serde_json::to_string(&Firmware::Marlin).unwrap(),
+            "\"marlin\""
+        );
+        assert_eq!(
+            serde_json::to_string(&Firmware::Custom).unwrap(),
+            "\"custom\""
+        );
     }
 
     #[test]
     fn pen_lift_kind_serializes_to_kebab_case() {
-        assert_eq!(serde_json::to_string(&PenLiftKind::ZAxis).unwrap(), "\"z-axis\"");
-        assert_eq!(serde_json::to_string(&PenLiftKind::Servo).unwrap(), "\"servo\"");
-        assert_eq!(serde_json::to_string(&PenLiftKind::Custom).unwrap(), "\"custom\"");
+        assert_eq!(
+            serde_json::to_string(&PenLiftKind::ZAxis).unwrap(),
+            "\"z-axis\""
+        );
+        assert_eq!(
+            serde_json::to_string(&PenLiftKind::Servo).unwrap(),
+            "\"servo\""
+        );
+        assert_eq!(
+            serde_json::to_string(&PenLiftKind::Custom).unwrap(),
+            "\"custom\""
+        );
     }
 
     /// Locks in the camelCase field names `GcodeMacros` serializes to, since

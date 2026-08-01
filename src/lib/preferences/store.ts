@@ -1,6 +1,10 @@
 import { create } from "zustand";
-import { getAppSettings, setAppSettings, useAppSettings } from "@/lib/settings/store";
 import type { EditorPreferences } from "@/generated/types";
+import {
+	getAppSettings,
+	setAppSettings,
+	useAppSettings,
+} from "@/lib/settings/store";
 
 /**
  * Editor preferences are backend state (see `src-tauri/src/editor.rs`) — the
@@ -13,28 +17,30 @@ import type { EditorPreferences } from "@/generated/types";
  * `useAppSettings()`/`getAppSettings()`.
  */
 export function useEditorPreferences(): EditorPreferences {
-  return useAppSettings().editor;
+	return useAppSettings().editor;
 }
 
 export function setEditorPreferences(prefs: EditorPreferences): void {
-  setAppSettings({ ...getAppSettings(), editor: prefs });
+	setAppSettings({ ...getAppSettings(), editor: prefs });
 }
 
 interface PreferencesUiState {
-  isPreferencesDialogOpen: boolean;
-  openPreferencesDialog: () => void;
-  closePreferencesDialog: () => void;
-  /** Bumped by the ObjectListPanel when auto-center is on; EditorCanvas
-   *  watches this nonce to pan to the selected object. */
-  centerOnSelectionNonce: number;
-  requestCenterOnSelection: () => void;
+	isPreferencesDialogOpen: boolean;
+	openPreferencesDialog: () => void;
+	closePreferencesDialog: () => void;
+	/** Bumped by the ObjectListPanel when auto-center is on; EditorCanvas
+	 *  watches this nonce to pan to the selected object. */
+	centerOnSelectionNonce: number;
+	requestCenterOnSelection: () => void;
 }
 
 export const usePreferencesUiStore = create<PreferencesUiState>((set) => ({
-  isPreferencesDialogOpen: false,
-  openPreferencesDialog: () => set({ isPreferencesDialogOpen: true }),
-  closePreferencesDialog: () => set({ isPreferencesDialogOpen: false }),
-  centerOnSelectionNonce: 0,
-  requestCenterOnSelection: () =>
-    set((state) => ({ centerOnSelectionNonce: state.centerOnSelectionNonce + 1 })),
+	isPreferencesDialogOpen: false,
+	openPreferencesDialog: () => set({ isPreferencesDialogOpen: true }),
+	closePreferencesDialog: () => set({ isPreferencesDialogOpen: false }),
+	centerOnSelectionNonce: 0,
+	requestCenterOnSelection: () =>
+		set((state) => ({
+			centerOnSelectionNonce: state.centerOnSelectionNonce + 1,
+		})),
 }));

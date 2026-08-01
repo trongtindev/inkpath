@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import { getAppSettings, setAppSettings, useAppSettings } from "@/lib/settings/store";
+import {
+	getAppSettings,
+	setAppSettings,
+	useAppSettings,
+} from "@/lib/settings/store";
 import type { MachineSettings } from "./types";
 
 /**
@@ -13,21 +17,23 @@ import type { MachineSettings } from "./types";
  * `useAppSettings()`/`getAppSettings()`.
  */
 export function useMachineSettings(): MachineSettings {
-  return useAppSettings().machine;
+	return useAppSettings().machine;
 }
 
 export function setMachineSettings(settings: MachineSettings): void {
-  setAppSettings({ ...getAppSettings(), machine: settings });
+	setAppSettings({ ...getAppSettings(), machine: settings });
 }
 
 interface MachineSettingsUiState {
-  isSettingsDialogOpen: boolean;
-  openSettingsDialog: () => void;
-  closeSettingsDialog: () => void;
+	isSettingsDialogOpen: boolean;
+	openSettingsDialog: () => void;
+	closeSettingsDialog: () => void;
 }
 
-export const useMachineSettingsUiStore = create<MachineSettingsUiState>((set) => ({
-  isSettingsDialogOpen: false,
-  openSettingsDialog: () => set({ isSettingsDialogOpen: true }),
-  closeSettingsDialog: () => set({ isSettingsDialogOpen: false }),
-}));
+export const useMachineSettingsUiStore = create<MachineSettingsUiState>(
+	(set) => ({
+		isSettingsDialogOpen: false,
+		openSettingsDialog: () => set({ isSettingsDialogOpen: true }),
+		closeSettingsDialog: () => set({ isSettingsDialogOpen: false }),
+	}),
+);

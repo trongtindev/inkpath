@@ -3,14 +3,14 @@ import { initReactI18next } from "react-i18next";
 import en from "@/locales/en/translation.json";
 
 export const resources = {
-  en: { translation: en },
+	en: { translation: en },
 } as const;
 
 void i18n.use(initReactI18next).init({
-  resources,
-  lng: "en",
-  fallbackLng: "en",
-  interpolation: { escapeValue: false },
+	resources,
+	lng: "en",
+	fallbackLng: "en",
+	interpolation: { escapeValue: false },
 });
 
 export default i18n;
@@ -25,6 +25,10 @@ export default i18n;
  * that - the key itself is the fallback, since every valid key map is
  * already exhaustively checked by the compiler at its own definition.
  */
-export function translateKey(t: TFunction, key: string, params?: Record<string, string>): string {
-  return t(key, { ...params, defaultValue: key });
+export function translateKey(
+	t: TFunction,
+	key: string,
+	params?: Record<string, string>,
+): string {
+	return t(key, { ...params, defaultValue: key });
 }

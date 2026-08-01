@@ -79,7 +79,10 @@ mod tests {
         assert_eq!(mime_from_extension("foo.jpg"), "image/jpeg");
         assert_eq!(mime_from_extension("foo.JPEG"), "image/jpeg");
         assert_eq!(mime_from_extension("foo.svg"), "image/svg+xml");
-        assert_eq!(mime_from_extension("foo.unknown"), "application/octet-stream");
+        assert_eq!(
+            mime_from_extension("foo.unknown"),
+            "application/octet-stream"
+        );
         assert_eq!(mime_from_extension("noext"), "application/octet-stream");
     }
 }

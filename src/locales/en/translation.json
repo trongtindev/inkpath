@@ -1,233 +1,240 @@
 {
-  "common": {
-    "save": "Save",
-    "retry": "Retry"
-  },
-  "windowControls": {
-    "minimize": "Minimize window",
-    "maximize": "Maximize window",
-    "restore": "Restore window",
-    "close": "Close window"
-  },
-  "menubar": {
-    "file": "File",
-    "importSvg": "Import SVG",
-    "exportGcode": "Export GCode",
-    "edit": "Edit",
-    "undo": "Undo",
-    "redo": "Redo",
-    "path": "Path",
-    "pathSettings": "Path settings",
-    "machine": "Machine",
-    "machineSettings": "Machine settings",
-    "connectPlotter": "Connect plotter",
-    "preferences": "Preferences",
-    "pageSetup": "Page Setup"
-  },
-  "machine": {
-    "dialog": {
-      "title": "Machine settings",
-      "description": "Configure the plotter's bed, origin, firmware, and GCode macros.",
-      "tabs": {
-        "general": "General",
-        "firmware": "Firmware",
-        "macros": "GCode Macros",
-        "penLift": "Pen lift",
-        "pen": "Pen",
-        "output": "Output"
-      },
-      "bedWidth": "Bed width (mm)",
-      "bedHeight": "Bed height (mm)",
-      "originCorner": "Origin corner",
-      "originOffsetX": "Origin offset X (mm)",
-      "originOffsetY": "Origin offset Y (mm)",
-      "originOffsetHelp": "Distance from the origin corner to the plotter's actual zero position, inward along each axis. Use a negative value (or one past the bed edge) if the plotter's zero sits outside the bed within a larger travel area.",
-      "originCornerHelp": {
-        "back-left": "Back-left: standard CNC, most pen plotters (Y+ toward front)",
-        "back-right": "Back-right: mirrored CNC (Y+ toward front)",
-        "front-left": "Front-left: Voron, Ender 3 (Y+ toward back)",
-        "front-right": "Front-right: mirrored Voron (Y+ toward back)"
-      },
-      "firmware": "Firmware",
-      "customFirmwareRequired": "Required - Custom firmware has no built-in default for this command.",
-      "travelVelocity": "Travel velocity (mm/s)",
-      "drawVelocity": "Draw velocity (mm/s)",
-      "acceleration": "Acceleration (mm/s²)",
-      "penLift": {
-        "kind": "Pen lift mechanism",
-        "zDown": "Z down (mm)",
-        "zUp": "Z up (mm)",
-        "zOffset": "Z offset (mm)",
-        "servoPin": "Servo pin",
-        "servoDownAngle": "Servo down angle",
-        "servoUpAngle": "Servo up angle",
-        "customNote": "Pen commands must be supplied in the Macros tab (penDownCommand/penUpCommand)."
-      },
-      "pen": {
-        "nibSize": "Nib size (mm)"
-      },
-      "output": {
-        "flattenTolerance": "Flatten tolerance (mm)",
-        "gcodeCoordPrecision": "GCode coordinate precision (decimals)",
-        "defaultText": "Default text",
-        "defaultFontSizeMm": "Default font size (mm)",
-        "cloneOffsetMm": "Clone offset (mm)",
-        "embedThumbnail": "Embed thumbnail in GCode",
-        "thumbnailSizePx": "Thumbnail size (px)",
-        "thumbnailHelp": "Embeds a base64 PNG preview in the GCode header. Mainsail, Fluidd, and other Klipper frontends display it in their job list."
-      }
-    },
-    "originCorner": {
-      "back-left": "Back-left",
-      "back-right": "Back-right",
-      "front-left": "Front-left",
-      "front-right": "Front-right"
-    },
-    "firmware": {
-      "grbl": "Grbl",
-      "klipper": "Klipper",
-      "marlin": "Marlin",
-      "custom": "Custom"
-    },
-    "penLift": {
-      "z-axis": "Z-axis",
-      "servo": "Servo",
-      "custom": "Custom"
-    },
-    "macros": {
-      "penDownCommand": {
-        "label": "Pen down command (override)",
-        "description": "Raw GCode that lowers the pen. Overrides the command derived from the Pen lift setting. Required when Pen lift is set to Custom."
-      },
-      "penUpCommand": {
-        "label": "Pen up command (override)",
-        "description": "Raw GCode that raises the pen. Overrides the command derived from the Pen lift setting. Required when Pen lift is set to Custom."
-      },
-      "jobStart": {
-        "label": "Job start",
-        "description": "Runs once, after homing, before the first move."
-      },
-      "jobEnd": {
-        "label": "Job end",
-        "description": "Runs once, after the last move, before the program ends."
-      },
-      "beforePenDown": {
-        "label": "Before pen down",
-        "description": "Runs before each pen-down move, before a path starts drawing."
-      },
-      "afterPenUp": {
-        "label": "After pen up",
-        "description": "Runs after each pen-up move, before traveling to the next path."
-      },
-      "toolChange": {
-        "label": "Tool / pen change",
-        "description": "Runs when switching pens or colors (e.g. pause for a manual swap)."
-      }
-    }
-  },
-  "errors": {
-    "unknown": "Something went wrong.",
-    "config-dir-resolve-failed": "Couldn't find the app's configuration folder.",
-    "settings-read-failed": "Couldn't read the settings file.",
-    "settings-dir-create-failed": "Couldn't create the settings folder.",
-    "settings-serialize-failed": "Couldn't prepare settings to save.",
-    "settings-write-failed": "Couldn't write the settings file.",
-    "object-not-found": "Object not found",
-    "invalid-font-size": "Invalid font size (must be greater than 0)",
-    "font-load-failed": "Font loading failed",
-    "glyph-outline-failed": "Glyph outline extraction failed",
-    "missing-pen-commands": "Pen commands are required (set Pen lift to Z-Axis/Servo, or fill penDownCommand/penUpCommand in Macros)",
-    "gcode-write-failed": "Failed to write GCode file",
-    "thumbnail-render-failed": "Failed to generate GCode thumbnail",
-    "image-read-failed": "Couldn't read the image file"
-  },
-  "preferences": {
-    "dialog": {
-      "title": "Preferences",
-      "description": "Configure application and editor preferences.",
-      "tabs": {
-        "about": "About",
-        "editor": "Editor"
-      }
-    },
-    "about": {
-      "name": "Name",
-      "version": "Version",
-      "description": "Description",
-      "descriptionText": "GCode generator for pen plotter machines"
-    },
-    "editor": {
-      "autoCenterOnSelect": "Auto-center on selection",
-      "autoCenterOnSelectHelp": "When enabled, clicking an object in the object list pans the editor view to center on it."
-    }
-  },
-  "pageSetup": {
-    "dialog": {
-      "title": "Page Setup",
-      "description": "Configure the page size and reference overlays.",
-      "tabs": {
-        "page": "Page",
-        "overlay": "Overlay"
-      }
-    },
-    "size": {
-      "label": "Page size",
-      "a0": "A0",
-      "a1": "A1",
-      "a2": "A2",
-      "a3": "A3",
-      "a4": "A4",
-      "a5": "A5",
-      "a6": "A6",
-      "custom": "Custom"
-    },
-    "custom": {
-      "width": "Width (mm)",
-      "height": "Height (mm)"
-    },
-    "overlay": {
-      "addImage": "Add image",
-      "empty": "No overlay images. Click \"Add image\" to add one.",
-      "imageLabel": "Image {{index}}",
-      "width": "Width (mm)",
-      "height": "Height (mm)",
-      "opacity": "Opacity"
-    }
-  },
-  "document": {
-    "objectKind": {
-      "text": "Text"
-    }
-  },
-  "editor": {
-    "toolbar": {
-      "select": "Select tool",
-      "addText": "Add text",
-      "undo": "Undo",
-      "redo": "Redo",
-      "export": "Export GCode"
-    },
-    "export": {
-      "success": "GCode exported",
-      "fileFilterName": "GCode"
-    },
-    "panel": {
-      "objectList": "Objects",
-      "properties": "Properties",
-      "emptyState": "No objects yet. Use the Add-Text tool to place one."
-    },
-    "properties": {
-      "position": "Position",
-      "positionX": "X (mm)",
-      "positionY": "Y (mm)",
-      "rotation": "Rotation (°)",
-      "fontFamily": "Font family",
-      "content": "Content",
-      "fontSizeMm": "Font size (mm)",
-      "pen": "Pen",
-      "penLabel": "Pen {{index}}",
-      "fill": "Fill",
-      "hatchAngle": "Hatch angle (°)"
-    }
-  }
+	"common": {
+		"save": "Save",
+		"retry": "Retry"
+	},
+	"windowControls": {
+		"minimize": "Minimize window",
+		"maximize": "Maximize window",
+		"restore": "Restore window",
+		"close": "Close window"
+	},
+	"menubar": {
+		"file": "File",
+		"importSvg": "Import SVG",
+		"exportGcode": "Export GCode",
+		"edit": "Edit",
+		"undo": "Undo",
+		"redo": "Redo",
+		"path": "Path",
+		"pathSettings": "Path settings",
+		"machine": "Machine",
+		"machineSettings": "Machine settings",
+		"connectPlotter": "Connect plotter",
+		"preferences": "Preferences",
+		"pageSetup": "Page Setup"
+	},
+	"machine": {
+		"dialog": {
+			"title": "Machine settings",
+			"description": "Configure the plotter's bed, origin, firmware, and GCode macros.",
+			"tabs": {
+				"general": "General",
+				"firmware": "Firmware",
+				"macros": "GCode Macros",
+				"penLift": "Pen lift",
+				"pen": "Pen",
+				"output": "Output"
+			},
+			"bedWidth": "Bed width (mm)",
+			"bedHeight": "Bed height (mm)",
+			"originCorner": "Origin corner",
+			"originOffsetX": "Origin offset X (mm)",
+			"originOffsetY": "Origin offset Y (mm)",
+			"originOffsetHelp": "Distance from the origin corner to the plotter's actual zero position, inward along each axis. Use a negative value (or one past the bed edge) if the plotter's zero sits outside the bed within a larger travel area.",
+			"originCornerHelp": {
+				"back-left": "Back-left: standard CNC, most pen plotters (Y+ toward front)",
+				"back-right": "Back-right: mirrored CNC (Y+ toward front)",
+				"front-left": "Front-left: Voron, Ender 3 (Y+ toward back)",
+				"front-right": "Front-right: mirrored Voron (Y+ toward back)"
+			},
+			"firmware": "Firmware",
+			"customFirmwareRequired": "Required - Custom firmware has no built-in default for this command.",
+			"travelVelocity": "Travel velocity (mm/s)",
+			"drawVelocity": "Draw velocity (mm/s)",
+			"acceleration": "Acceleration (mm/s²)",
+			"penLift": {
+				"kind": "Pen lift mechanism",
+				"zDown": "Z down (mm)",
+				"zUp": "Z up (mm)",
+				"zOffset": "Z offset (mm)",
+				"servoPin": "Servo pin",
+				"servoDownAngle": "Servo down angle",
+				"servoUpAngle": "Servo up angle",
+				"customNote": "Pen commands must be supplied in the Macros tab (penDownCommand/penUpCommand)."
+			},
+			"pen": {
+				"nibSize": "Nib size (mm)"
+			},
+			"output": {
+				"flattenTolerance": "Flatten tolerance (mm)",
+				"gcodeCoordPrecision": "GCode coordinate precision (decimals)",
+				"defaultText": "Default text",
+				"defaultFontSizeMm": "Default font size (mm)",
+				"cloneOffsetMm": "Clone offset (mm)",
+				"embedThumbnail": "Embed thumbnail in GCode",
+				"thumbnailSizePx": "Thumbnail size (px)",
+				"thumbnailHelp": "Embeds a base64 PNG preview in the GCode header. Mainsail, Fluidd, and other Klipper frontends display it in their job list."
+			}
+		},
+		"originCorner": {
+			"back-left": "Back-left",
+			"back-right": "Back-right",
+			"front-left": "Front-left",
+			"front-right": "Front-right"
+		},
+		"firmware": {
+			"grbl": "Grbl",
+			"klipper": "Klipper",
+			"marlin": "Marlin",
+			"custom": "Custom"
+		},
+		"penLift": {
+			"z-axis": "Z-axis",
+			"servo": "Servo",
+			"custom": "Custom"
+		},
+		"macros": {
+			"penDownCommand": {
+				"label": "Pen down command (override)",
+				"description": "Raw GCode that lowers the pen. Overrides the command derived from the Pen lift setting. Required when Pen lift is set to Custom."
+			},
+			"penUpCommand": {
+				"label": "Pen up command (override)",
+				"description": "Raw GCode that raises the pen. Overrides the command derived from the Pen lift setting. Required when Pen lift is set to Custom."
+			},
+			"jobStart": {
+				"label": "Job start",
+				"description": "Runs once, after homing, before the first move."
+			},
+			"jobEnd": {
+				"label": "Job end",
+				"description": "Runs once, after the last move, before the program ends."
+			},
+			"beforePenDown": {
+				"label": "Before pen down",
+				"description": "Runs before each pen-down move, before a path starts drawing."
+			},
+			"afterPenUp": {
+				"label": "After pen up",
+				"description": "Runs after each pen-up move, before traveling to the next path."
+			},
+			"toolChange": {
+				"label": "Tool / pen change",
+				"description": "Runs when switching pens or colors (e.g. pause for a manual swap)."
+			}
+		}
+	},
+	"errors": {
+		"unknown": "Something went wrong.",
+		"config-dir-resolve-failed": "Couldn't find the app's configuration folder.",
+		"settings-read-failed": "Couldn't read the settings file.",
+		"settings-dir-create-failed": "Couldn't create the settings folder.",
+		"settings-serialize-failed": "Couldn't prepare settings to save.",
+		"settings-write-failed": "Couldn't write the settings file.",
+		"object-not-found": "Object not found",
+		"invalid-font-size": "Invalid font size (must be greater than 0)",
+		"font-load-failed": "Font loading failed",
+		"glyph-outline-failed": "Glyph outline extraction failed",
+		"missing-pen-commands": "Pen commands are required (set Pen lift to Z-Axis/Servo, or fill penDownCommand/penUpCommand in Macros)",
+		"gcode-write-failed": "Failed to write GCode file",
+		"thumbnail-render-failed": "Failed to generate GCode thumbnail",
+		"image-read-failed": "Couldn't read the image file"
+	},
+	"preferences": {
+		"dialog": {
+			"title": "Preferences",
+			"description": "Configure application and editor preferences.",
+			"tabs": {
+				"about": "About",
+				"editor": "Editor"
+			}
+		},
+		"about": {
+			"name": "Name",
+			"version": "Version",
+			"author": "Author",
+			"authorText": "trongtindev",
+			"github": "GitHub",
+			"githubText": "github.com/trongtindev/inkpath",
+			"description": "Description",
+			"descriptionText": "GCode generator for pen plotter machines"
+		},
+		"editor": {
+			"autoCenterOnSelect": "Auto-center on selection",
+			"autoCenterOnSelectHelp": "When enabled, clicking an object in the object list pans the editor view to center on it."
+		}
+	},
+	"pageSetup": {
+		"dialog": {
+			"title": "Page Setup",
+			"description": "Configure the page size and reference overlays.",
+			"tabs": {
+				"page": "Page",
+				"overlay": "Overlay"
+			}
+		},
+		"size": {
+			"label": "Page size",
+			"a0": "A0",
+			"a1": "A1",
+			"a2": "A2",
+			"a3": "A3",
+			"a4": "A4",
+			"a5": "A5",
+			"a6": "A6",
+			"custom": "Custom"
+		},
+		"custom": {
+			"width": "Width (mm)",
+			"height": "Height (mm)"
+		},
+		"overlay": {
+			"addImage": "Add image",
+			"empty": "No overlay images. Click \"Add image\" to add one.",
+			"imageLabel": "Image {{index}}",
+			"width": "Width (mm)",
+			"height": "Height (mm)",
+			"opacity": "Opacity"
+		}
+	},
+	"document": {
+		"objectKind": {
+			"text": "Text"
+		}
+	},
+	"editor": {
+		"toolbar": {
+			"select": "Select tool",
+			"addText": "Add text",
+			"undo": "Undo",
+			"redo": "Redo",
+			"export": "Export GCode"
+		},
+		"canvas": {
+			"ariaLabel": "Plotter bed editor canvas"
+		},
+		"export": {
+			"success": "GCode exported",
+			"fileFilterName": "GCode"
+		},
+		"panel": {
+			"objectList": "Objects",
+			"properties": "Properties",
+			"emptyState": "No objects yet. Use the Add-Text tool to place one."
+		},
+		"properties": {
+			"position": "Position",
+			"positionX": "X (mm)",
+			"positionY": "Y (mm)",
+			"rotation": "Rotation (°)",
+			"fontFamily": "Font family",
+			"content": "Content",
+			"fontSizeMm": "Font size (mm)",
+			"pen": "Pen",
+			"penLabel": "Pen {{index}}",
+			"fill": "Fill",
+			"hatchAngle": "Hatch angle (°)"
+		}
+	}
 }

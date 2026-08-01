@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use serde::Serialize;
 
 /// Marks a type as a domain's own error code enum. Each domain (e.g.
-/// `SettingsErrorCode` in `settings.rs`) defines and owns its own code enum
-/// - naming its failure cases, `#[serde(rename)]`s, and typegen-bait command
-/// - and only needs to implement this trait to plug into the generic
+/// `SettingsErrorCode` in `settings.rs`) defines and owns its own code enum,
+/// naming its failure cases, `#[serde(rename)]`s, and typegen-bait command,
+/// and only needs to implement this trait to plug into the generic
 /// `AppError<C>` envelope below. This module never names a specific code
 /// itself; see the "Backend error convention" note in AGENTS.md.
 pub trait ErrorCode: Serialize + std::fmt::Debug {}
@@ -35,7 +35,10 @@ impl<C: ErrorCode> AppError<C> {
     /// *code type* too, not just the specific variant, since this module
     /// has no business knowing another domain's codes.
     pub(crate) fn new(code: C) -> Self {
-        Self { code, params: HashMap::new() }
+        Self {
+            code,
+            params: HashMap::new(),
+        }
     }
 
     /// Generic constructor for the "wrap a lower-level source error" shape -

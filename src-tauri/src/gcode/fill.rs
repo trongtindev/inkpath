@@ -1,5 +1,5 @@
 use kurbo::BezPath;
-use lyon_algorithms::hatching::{Hatcher, HatchingOptions, RegularHatchingPattern, HatchSegment};
+use lyon_algorithms::hatching::{HatchSegment, Hatcher, HatchingOptions, RegularHatchingPattern};
 use lyon_algorithms::math::{point, Angle};
 use lyon_path::Path as LyonPath;
 

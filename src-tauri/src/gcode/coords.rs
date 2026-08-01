@@ -4,18 +4,12 @@ use super::vectorize::FlattenedPath;
 
 pub fn bed_to_gcode(x_mm: f64, y_mm: f64, settings: &MachineSettings) -> (f64, f64) {
     let corner = settings.origin_corner;
-    let origin_x = if matches!(
-        corner,
-        OriginCorner::BackRight | OriginCorner::FrontRight
-    ) {
+    let origin_x = if matches!(corner, OriginCorner::BackRight | OriginCorner::FrontRight) {
         settings.bed_width_mm - settings.origin_offset_x_mm
     } else {
         settings.origin_offset_x_mm
     };
-    let origin_y = if matches!(
-        corner,
-        OriginCorner::FrontLeft | OriginCorner::FrontRight
-    ) {
+    let origin_y = if matches!(corner, OriginCorner::FrontLeft | OriginCorner::FrontRight) {
         settings.bed_height_mm - settings.origin_offset_y_mm
     } else {
         settings.origin_offset_y_mm
@@ -51,8 +45,8 @@ pub fn transform_paths(
 mod tests {
     use super::*;
     use crate::machine::{
-        FLATTEN_DEFAULT_TOLERANCE_MM, GCODE_COORD_PRECISION_DEFAULT, Firmware, GcodeMacros,
-        PenConfig, PenLiftConfig, THUMBNAIL_DEFAULT_SIZE_PX,
+        Firmware, GcodeMacros, PenConfig, PenLiftConfig, FLATTEN_DEFAULT_TOLERANCE_MM,
+        GCODE_COORD_PRECISION_DEFAULT, THUMBNAIL_DEFAULT_SIZE_PX,
     };
 
     fn settings_zero_offset(corner: OriginCorner) -> MachineSettings {

@@ -94,8 +94,7 @@ pub fn export_gcode(
     let mut object_paths: Vec<(&crate::document::DocumentObject, Vec<FlattenedPath>)> =
         Vec::with_capacity(objects.len());
     for object in &objects {
-        let outlines = object_to_outlines(object, &db)
-            .map_err(|e| AppError::new(e.code))?;
+        let outlines = object_to_outlines(object, &db).map_err(|e| AppError::new(e.code))?;
 
         let paths: Vec<FlattenedPath> = if object.fill {
             outlines
@@ -160,10 +159,8 @@ pub fn export_gcode(
 
     // --- Thumbnail (Mainsail/Fluidd/Orca-compatible preview) ---
     if machine.embed_thumbnail {
-        let all_paths: Vec<&FlattenedPath> = object_paths
-            .iter()
-            .flat_map(|(_, p)| p.iter())
-            .collect();
+        let all_paths: Vec<&FlattenedPath> =
+            object_paths.iter().flat_map(|(_, p)| p.iter()).collect();
         match thumb::generate_thumbnail_block(&all_paths, machine.thumbnail_size_px) {
             Ok(block) if !block.is_empty() => {
                 gcode.push_str(&block);
@@ -206,7 +203,8 @@ pub fn export_gcode(
             obj_index,
             object.display_name(),
         ));
-        if let Some(marker) = profile.exclude_object_start(obj_index as u32, &object.display_name()) {
+        if let Some(marker) = profile.exclude_object_start(obj_index as u32, &object.display_name())
+        {
             gcode.push_str(&marker);
             gcode.push('\n');
         }
@@ -263,11 +261,15 @@ pub fn export_gcode(
     Ok(())
 }
 
+/// Bounding box of flattened paths in GCode output coordinates: center
+/// point plus the 4-corner bounding polygon. `None` when all paths empty.
+type Bbox = Option<((f64, f64), Vec<(f64, f64)>)>;
+
 /// Computes the bounding box of a set of flattened paths in GCode output
 /// coordinates. Returns `(center, polygon)` where `polygon` is the 4-corner
 /// bounding rectangle (min/min, max/min, max/max, min/max). Returns `None`
 /// when all paths are empty.
-fn compute_bbox(paths: &[FlattenedPath]) -> Option<((f64, f64), Vec<(f64, f64)>)> {
+fn compute_bbox(paths: &[FlattenedPath]) -> Bbox {
     let mut min_x = f64::INFINITY;
     let mut min_y = f64::INFINITY;
     let mut max_x = f64::NEG_INFINITY;

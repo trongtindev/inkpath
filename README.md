@@ -68,6 +68,21 @@ require the Tauri runtime.
 pnpm build          # Desktop installers/binaries (alias for `tauri build`)
 ```
 
+## CI/CD
+
+- **CI** (`.github/workflows/ci.yml`) — on push/PR to `main`: Biome lint,
+  typecheck, Vitest, frontend build, Rust fmt/clippy/test.
+- **Release** (`.github/workflows/release.yml`) — on push to `release`
+  branch: builds Windows installer via `tauri-action`, uploads to a draft
+  GitHub release with `latest.json` updater manifest. macOS/Linux targets
+  are commented out in the matrix.
+
+Push to the `release` branch to trigger a release build. The release is
+created as a **draft** — publish it from GitHub's Releases page when
+ready. Once published, the Tauri updater endpoint
+(`releases/latest/download/latest.json`) resolves and existing installs
+can auto-update (frontend update UI not wired yet).
+
 ## Recommended IDE Setup
 
 - [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)

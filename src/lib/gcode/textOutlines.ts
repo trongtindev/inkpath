@@ -2,8 +2,12 @@ import { getTextOutlines } from "@/generated/commands";
 
 const cache = new Map<string, string[]>();
 
-function cacheKey(content: string, fontFamily: string, fontSizeMm: number): string {
-  return `${fontFamily}|${content}|${fontSizeMm}`;
+function cacheKey(
+	content: string,
+	fontFamily: string,
+	fontSizeMm: number,
+): string {
+	return `${fontFamily}|${content}|${fontSizeMm}`;
 }
 
 /**
@@ -16,20 +20,24 @@ function cacheKey(content: string, fontFamily: string, fontSizeMm: number): stri
  * typing doesn't spam IPC.
  */
 export async function getTextOutlinesCached(
-  content: string,
-  fontFamily: string,
-  fontSizeMm: number,
+	content: string,
+	fontFamily: string,
+	fontSizeMm: number,
 ): Promise<string[]> {
-  const key = cacheKey(content, fontFamily, fontSizeMm);
-  const cached = cache.get(key);
-  if (cached) return cached;
+	const key = cacheKey(content, fontFamily, fontSizeMm);
+	const cached = cache.get(key);
+	if (cached) return cached;
 
-  const outlines = await getTextOutlines({ content, fontFamily, fontSizeMm });
-  cache.set(key, outlines);
-  return outlines;
+	const outlines = await getTextOutlines({ content, fontFamily, fontSizeMm });
+	cache.set(key, outlines);
+	return outlines;
 }
 
 /** Clears the outline cache entry for the given text. */
-export function clearTextOutlinesCache(content: string, fontFamily: string, fontSizeMm: number): void {
-  cache.delete(cacheKey(content, fontFamily, fontSizeMm));
+export function clearTextOutlinesCache(
+	content: string,
+	fontFamily: string,
+	fontSizeMm: number,
+): void {
+	cache.delete(cacheKey(content, fontFamily, fontSizeMm));
 }

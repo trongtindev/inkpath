@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use crate::error::{AppError, ErrorCode};
 use crate::editor::EditorPreferences;
+use crate::error::{AppError, ErrorCode};
 use crate::machine::MachineSettings;
 use crate::page::PageSetup;
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,7 @@ const SETTINGS_FILE_NAME: &str = "settings.json";
 /// `OriginCorner`/`Firmware` in `machine.rs`: tauri-typegen's plain-TS
 /// generator doesn't apply `rename_all`'s case conversion to enum variants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[allow(clippy::enum_variant_names)]
 pub enum SettingsErrorCode {
     #[serde(rename = "config-dir-resolve-failed")]
     ConfigDirResolveFailed,
@@ -107,15 +108,7 @@ fn migrate_value(mut value: Value) -> Value {
         .unwrap_or(0) as u32;
 
     while version < CURRENT_SCHEMA_VERSION {
-        version = match version {
-            // 1 => { ...migrate `value` from v1 to v2 in place...; 2 }
-            _ => {
-                // Unknown or pre-versioning file: nothing we can safely
-                // migrate field-by-field, so stop here and let the
-                // `#[serde(default)]` resolve step below fill in the rest.
-                CURRENT_SCHEMA_VERSION
-            }
-        };
+        version = CURRENT_SCHEMA_VERSION;
     }
 
     if let Value::Object(map) = &mut value {
@@ -137,7 +130,9 @@ fn resolve_settings(raw: &str) -> AppSettings {
     serde_json::from_value(migrate_value(value)).unwrap_or_default()
 }
 
-pub(crate) fn read_settings_from_disk(app: &AppHandle) -> Result<AppSettings, AppError<SettingsErrorCode>> {
+pub(crate) fn read_settings_from_disk(
+    app: &AppHandle,
+) -> Result<AppSettings, AppError<SettingsErrorCode>> {
     let path = settings_path(app)?;
 
     if !path.exists() {
@@ -256,7 +251,10 @@ mod tests {
     #[test]
     fn defaults_machine_origin_to_back_left() {
         let settings = resolve_settings("{}");
-        assert_eq!(settings.machine.origin_corner, crate::machine::OriginCorner::BackLeft);
+        assert_eq!(
+            settings.machine.origin_corner,
+            crate::machine::OriginCorner::BackLeft
+        );
     }
 
     #[test]
@@ -267,14 +265,20 @@ mod tests {
         let settings = resolve_settings(r#"{"schemaVersion": 1}"#);
         assert_eq!(settings.machine.bed_width_mm, 300.0);
         assert_eq!(settings.machine.bed_height_mm, 300.0);
-        assert_eq!(settings.machine.origin_corner, crate::machine::OriginCorner::BackLeft);
+        assert_eq!(
+            settings.machine.origin_corner,
+            crate::machine::OriginCorner::BackLeft
+        );
         assert_eq!(settings.machine.origin_offset_x_mm, 0.0);
         assert_eq!(settings.machine.origin_offset_y_mm, 0.0);
         assert_eq!(settings.machine.firmware, crate::machine::Firmware::Grbl);
         assert_eq!(settings.machine.travel_velocity_mm_s, 50.0);
         assert_eq!(settings.machine.draw_velocity_mm_s, 30.0);
         assert_eq!(settings.machine.acceleration_mm_s2, 500.0);
-        assert_eq!(settings.machine.pen_lift.kind, crate::machine::PenLiftKind::ZAxis);
+        assert_eq!(
+            settings.machine.pen_lift.kind,
+            crate::machine::PenLiftKind::ZAxis
+        );
         assert_eq!(settings.machine.pen_lift.z_down_mm, 0.0);
         assert_eq!(settings.machine.pen_lift.z_up_mm, 5.0);
         assert_eq!(settings.machine.pen_lift.z_offset_mm, 0.0);
@@ -285,6 +289,9 @@ mod tests {
         assert_eq!(settings.machine.default_font_size_mm, 10.0);
         assert_eq!(settings.machine.clone_offset_mm, 10.0);
         assert!(settings.machine.embed_thumbnail);
-        assert_eq!(settings.machine.thumbnail_size_px, crate::machine::THUMBNAIL_DEFAULT_SIZE_PX);
+        assert_eq!(
+            settings.machine.thumbnail_size_px,
+            crate::machine::THUMBNAIL_DEFAULT_SIZE_PX
+        );
     }
 }

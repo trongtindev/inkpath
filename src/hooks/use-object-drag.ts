@@ -1,16 +1,16 @@
-import { useEffect, useRef } from "react";
+import { type D3DragEvent, drag } from "d3-drag";
 import { select } from "d3-selection";
-import { drag, type D3DragEvent } from "d3-drag";
+import { useEffect, useRef } from "react";
 import type { ZoomTransform } from "@/hooks/use-zoom-pan";
 import { snapToGrid } from "@/lib/editor/snap";
 import { pickStepMm } from "@/lib/editor/ticks";
 
 export interface UseObjectDragOptions {
-  transform: ZoomTransform;
-  onStart?: () => void;
-  onMove?: (xMm: number, yMm: number) => void;
-  onEnd?: (xMm: number, yMm: number) => void;
-  onCancel?: () => void;
+	transform: ZoomTransform;
+	onStart?: () => void;
+	onMove?: (xMm: number, yMm: number) => void;
+	onEnd?: (xMm: number, yMm: number) => void;
+	onCancel?: () => void;
 }
 
 /**
@@ -35,57 +35,57 @@ export interface UseObjectDragOptions {
  * prevents `onEnd` from firing on a pure click (no pointer movement).
  */
 export function useObjectDrag({
-  transform,
-  onStart,
-  onMove,
-  onEnd,
-  onCancel,
+	transform,
+	onStart,
+	onMove,
+	onEnd,
+	onCancel,
 }: UseObjectDragOptions): (node: SVGGElement | null) => void {
-  const callbacksRef = useRef({ onStart, onMove, onEnd, onCancel });
-  callbacksRef.current = { onStart, onMove, onEnd, onCancel };
+	const callbacksRef = useRef({ onStart, onMove, onEnd, onCancel });
+	callbacksRef.current = { onStart, onMove, onEnd, onCancel };
 
-  const transformRef = useRef(transform);
-  transformRef.current = transform;
+	const transformRef = useRef(transform);
+	transformRef.current = transform;
 
-  const nodeRef = useRef<SVGGElement | null>(null);
+	const nodeRef = useRef<SVGGElement | null>(null);
 
-  useEffect(() => {
-    const node = nodeRef.current;
-    if (!node) return;
+	useEffect(() => {
+		const node = nodeRef.current;
+		if (!node) return;
 
-    let dragged = false;
+		let dragged = false;
 
-    const behavior = drag<SVGGElement, unknown>()
-      .on("start", () => {
-        dragged = false;
-        callbacksRef.current.onStart?.();
-      })
-      .on("drag", (event: D3DragEvent<SVGGElement, unknown, unknown>) => {
-        dragged = true;
-        const t = transformRef.current;
-        const stepMm = pickStepMm(t.k);
-        const xMm = snapToGrid(event.x, stepMm);
-        const yMm = snapToGrid(event.y, stepMm);
-        callbacksRef.current.onMove?.(xMm, yMm);
-      })
-      .on("end", (event: D3DragEvent<SVGGElement, unknown, unknown>) => {
-        if (!dragged) return;
-        const t = transformRef.current;
-        const stepMm = pickStepMm(t.k);
-        const xMm = snapToGrid(event.x, stepMm);
-        const yMm = snapToGrid(event.y, stepMm);
-        callbacksRef.current.onEnd?.(xMm, yMm);
-      });
+		const behavior = drag<SVGGElement, unknown>()
+			.on("start", () => {
+				dragged = false;
+				callbacksRef.current.onStart?.();
+			})
+			.on("drag", (event: D3DragEvent<SVGGElement, unknown, unknown>) => {
+				dragged = true;
+				const t = transformRef.current;
+				const stepMm = pickStepMm(t.k);
+				const xMm = snapToGrid(event.x, stepMm);
+				const yMm = snapToGrid(event.y, stepMm);
+				callbacksRef.current.onMove?.(xMm, yMm);
+			})
+			.on("end", (event: D3DragEvent<SVGGElement, unknown, unknown>) => {
+				if (!dragged) return;
+				const t = transformRef.current;
+				const stepMm = pickStepMm(t.k);
+				const xMm = snapToGrid(event.x, stepMm);
+				const yMm = snapToGrid(event.y, stepMm);
+				callbacksRef.current.onEnd?.(xMm, yMm);
+			});
 
-    const selection = select(node);
-    selection.call(behavior);
+		const selection = select(node);
+		selection.call(behavior);
 
-    return () => {
-      selection.on(".drag", null);
-    };
-  }, []);
+		return () => {
+			selection.on(".drag", null);
+		};
+	}, []);
 
-  return (node: SVGGElement | null) => {
-    nodeRef.current = node;
-  };
+	return (node: SVGGElement | null) => {
+		nodeRef.current = node;
+	};
 }

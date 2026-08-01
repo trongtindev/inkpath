@@ -4,4 +4,13 @@
 // src/generated/) - Rust is the source of truth for these shapes, don't
 // hand-declare them here. Rebuild once (`pnpm dev` or `cargo build` in
 // src-tauri) and commit the result after changing machine.rs.
-export type { OriginCorner, Firmware, MachineSettings, MachineOptions, GcodeMacros, PenLiftKind, PenLiftConfig, PenConfig } from "@/generated/types";
+export type {
+	Firmware,
+	GcodeMacros,
+	MachineOptions,
+	MachineSettings,
+	OriginCorner,
+	PenConfig,
+	PenLiftConfig,
+	PenLiftKind,
+} from "@/generated/types";

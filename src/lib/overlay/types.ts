@@ -6,12 +6,12 @@
  * dimensions, opacity) lives and dies in the frontend store.
  */
 export interface OverlayImage {
-  id: string;
-  xMm: number;
-  yMm: number;
-  widthMm: number;
-  heightMm: number;
-  opacity: number;
-  /** `data:` URL from `readImageFile`, used directly as SVG `<image href>`. */
-  srcUrl: string;
+	id: string;
+	xMm: number;
+	yMm: number;
+	widthMm: number;
+	heightMm: number;
+	opacity: number;
+	/** `data:` URL from `readImageFile`, used directly as SVG `<image href>`. */
+	srcUrl: string;
 }

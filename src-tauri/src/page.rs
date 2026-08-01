@@ -156,10 +156,7 @@ mod tests {
 
     #[test]
     fn custom_uses_custom_fields() {
-        assert_eq!(
-            PageSize::Custom.dimensions_mm(100.0, 200.0),
-            (100.0, 200.0)
-        );
+        assert_eq!(PageSize::Custom.dimensions_mm(100.0, 200.0), (100.0, 200.0));
     }
 
     #[test]

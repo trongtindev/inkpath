@@ -4,7 +4,7 @@ use crate::document::{DocumentObject, ObjectKind};
 use crate::error::AppError;
 use fontdb::{Database, Family, Query, Stretch, Style, Weight};
 use rustybuzz::ttf_parser::{GlyphId, OutlineBuilder};
-use rustybuzz::{Face as RbFace, UnicodeBuffer, shape};
+use rustybuzz::{shape, Face as RbFace, UnicodeBuffer};
 use tauri::State;
 
 use super::firmware::GcodeErrorCode;
@@ -23,7 +23,14 @@ pub fn object_to_outlines(
             content,
             font_family,
             font_size_mm,
-        } => text_to_outlines(content, font_family, *font_size_mm, db, object.x_mm, object.y_mm)?,
+        } => text_to_outlines(
+            content,
+            font_family,
+            *font_size_mm,
+            db,
+            object.x_mm,
+            object.y_mm,
+        )?,
     };
 
     if object.rotation_deg != 0.0 {
@@ -53,10 +60,8 @@ pub fn flatten_bezpath(bez: &kurbo::BezPath, tolerance: f64) -> Vec<FlattenedPat
         kurbo::PathEl::LineTo(p) => {
             current.points.push((p.x, p.y));
         }
-        kurbo::PathEl::ClosePath => {
-            if !current.points.is_empty() {
-                paths.push(std::mem::take(&mut current));
-            }
+        kurbo::PathEl::ClosePath if !current.points.is_empty() => {
+            paths.push(std::mem::take(&mut current));
         }
         _ => {}
     });
@@ -86,8 +91,10 @@ impl OutlineBuilder for BezPathOutlineBuilder {
         self.path.line_to(kurbo::Point::new(x as f64, y as f64));
     }
     fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
-        self.path
-            .quad_to(kurbo::Point::new(x1 as f64, y1 as f64), kurbo::Point::new(x as f64, y as f64));
+        self.path.quad_to(
+            kurbo::Point::new(x1 as f64, y1 as f64),
+            kurbo::Point::new(x as f64, y as f64),
+        );
     }
     fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
         self.path.curve_to(
@@ -170,10 +177,7 @@ fn text_to_outlines(
 
             let mut bez = builder.path;
             bez.apply_affine(kurbo::Affine::scale_non_uniform(scale, -scale));
-            bez.apply_affine(kurbo::Affine::translate((
-                x_mm + glyph_x,
-                y_mm - glyph_y,
-            )));
+            bez.apply_affine(kurbo::Affine::translate((x_mm + glyph_x, y_mm - glyph_y)));
             outlines.push(bez);
 
             cursor_x += pos.x_advance as f64 * scale;
@@ -224,5 +228,5 @@ pub fn get_text_outlines(
 ) -> Result<Vec<String>, AppError<GcodeErrorCode>> {
     let db = db.lock().expect("fontdb mutex poisoned");
     let outlines = text_to_outlines(&content, &font_family, font_size_mm, &db, 0.0, 0.0)?;
-    Ok(outlines.iter().map(|b| bezpath_to_svg_path(b)).collect())
+    Ok(outlines.iter().map(bezpath_to_svg_path).collect())
 }

@@ -1,8 +1,8 @@
 [package]
 name = "inkpath"
-version = "0.1.0"
+version = "1.0.0"
 description = "InkPath - GCode generator for plotter machines"
-authors = ["you"]
+authors = ["trongtindev"]
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -34,3 +34,6 @@ kurbo = "0.11"
 base64 = "0.22"
 chrono = "0.4"
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2"

@@ -4,4 +4,9 @@
 // codes exist, don't hand-declare them here. Rebuild once (`pnpm dev` or
 // `cargo build` in src-tauri) and commit the result after adding a new
 // variant.
-export type { SettingsErrorCode, DocumentErrorCode, GcodeErrorCode, OverlayErrorCode } from "@/generated/types";
+export type {
+	DocumentErrorCode,
+	GcodeErrorCode,
+	OverlayErrorCode,
+	SettingsErrorCode,
+} from "@/generated/types";

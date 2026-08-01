@@ -1,15 +1,24 @@
-import type { SettingsErrorCode, DocumentErrorCode, GcodeErrorCode, OverlayErrorCode } from "./types";
 import { ERROR_MESSAGE_KEYS } from "./messages";
+import type {
+	DocumentErrorCode,
+	GcodeErrorCode,
+	OverlayErrorCode,
+	SettingsErrorCode,
+} from "./types";
 
-export type KnownErrorCode = SettingsErrorCode | DocumentErrorCode | GcodeErrorCode | OverlayErrorCode;
+export type KnownErrorCode =
+	| SettingsErrorCode
+	| DocumentErrorCode
+	| GcodeErrorCode
+	| OverlayErrorCode;
 
 export interface AppError {
-  code: KnownErrorCode;
-  params: Record<string, string>;
+	code: KnownErrorCode;
+	params: Record<string, string>;
 }
 
 function isKnownErrorCode(value: unknown): value is KnownErrorCode {
-  return typeof value === "string" && value in ERROR_MESSAGE_KEYS;
+	return typeof value === "string" && value in ERROR_MESSAGE_KEYS;
 }
 
 /**
@@ -22,14 +31,17 @@ function isKnownErrorCode(value: unknown): value is KnownErrorCode {
  * throw here.
  */
 export function parseAppError(raw: unknown): AppError | null {
-  if (typeof raw !== "object" || raw === null || !("code" in raw)) return null;
+	if (typeof raw !== "object" || raw === null || !("code" in raw)) return null;
 
-  const code = (raw as { code: unknown }).code;
-  if (!isKnownErrorCode(code)) return null;
+	const code = (raw as { code: unknown }).code;
+	if (!isKnownErrorCode(code)) return null;
 
-  const params = (raw as { params?: unknown }).params;
-  return {
-    code,
-    params: typeof params === "object" && params !== null ? (params as Record<string, string>) : {},
-  };
+	const params = (raw as { params?: unknown }).params;
+	return {
+		code,
+		params:
+			typeof params === "object" && params !== null
+				? (params as Record<string, string>)
+				: {},
+	};
 }
