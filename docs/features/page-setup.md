@@ -15,8 +15,11 @@ Page setup configures the page size and its position on the plotter bed.
   machine's origin corner, inward along each axis, to the page origin on
   the bed. For machines whose travel area is larger than the bed, this
   lets the page origin sit away from (including outside) the bed rect.
-  The GCode pipeline subtracts this offset so output coordinates are
-  relative to the page origin, not the bed corner.
+  The offset is a visual guide only — `EditorCanvas` and `Ruler` account
+  for it when placing the page rect and tick labels, but it does NOT
+  enter GCode. Objects are placed in bed-space already, so the bed corner
+  is always the GCode origin (0,0); `origin_corner` only selects which
+  physical bed corner that is.
 
 ## Key files
 

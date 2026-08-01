@@ -29,8 +29,8 @@ Klipper exclude-object metadata, and embedded PNG thumbnails.
   flatten → (optional hatch fill) → coordinate transform → GCode. Firmware
   profiles, Klipper exclude-object metadata, embedded PNG thumbnail.
   See [docs/features/gcode-generation.md](docs/features/gcode-generation.md).
-- **Page setup** — ISO 216 A-series page sizes plus page offset (positions
-  the page on the bed; GCode output is relative to the page origin).
+- **Page setup** — ISO 216 A-series page sizes plus page offset (visual
+  guide positioning the page rect on the bed; does not enter GCode).
   See [docs/features/page-setup.md](docs/features/page-setup.md).
 - **Overlay images** — Reference image layer behind objects for tracing.
   See [docs/features/overlay-images.md](docs/features/overlay-images.md).

@@ -71,8 +71,10 @@ pub struct PageSizeOption {
 /// without losing the user's values when switching between preset and
 /// custom. `page_offset_x_mm` / `page_offset_y_mm` position the page
 /// origin on the bed (measured inward from `MachineSettings::origin_corner`
-/// along each axis) — the GCode pipeline subtracts this offset so output
-/// coordinates are relative to the page origin, not the bed corner.
+/// along each axis). The offset is a visual guide only — `EditorCanvas`
+/// and `Ruler` account for it when placing the page rect and tick labels,
+/// but it does NOT enter GCode. Objects are placed in bed-space already,
+/// so the bed corner is always the GCode origin (0,0).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PageSetup {

@@ -12,8 +12,9 @@ kind-agnostic: it owns the structure (job start → pen down → draw → pen up
 2. **Fill** (`fill.rs`): if `object.fill` is true, `hatch_fill` generates
    scan-line hatch paths. Spacing driven by `PenConfig.nib_size_mm`.
 3. **Coordinate transform** (`coords.rs`): transforms bed-space paths to
-   GCode output coordinates based on origin corner + offset. Done before
-   the header so bounding boxes are available for exclude-object metadata.
+   GCode output coordinates by mirroring axes based on origin corner (bed
+   corner = 0; page offset does not enter GCode). Done before the header
+   so bounding boxes are available for exclude-object metadata.
 4. **Header**: app info, date, firmware, object list, `EXCLUDE_OBJECT_DEFINE`
    metadata (Klipper), embedded thumbnail (if enabled).
 5. **Emission loop**: per-object — toolchange macro between pen groups,

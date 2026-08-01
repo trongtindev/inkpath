@@ -16,7 +16,6 @@ interface RulerProps {
 	thickness: number;
 	bedSizeMm: number;
 	originCorner: OriginCorner;
-	pageOffsetMm: number;
 }
 
 export function Ruler({
@@ -26,7 +25,6 @@ export function Ruler({
 	thickness,
 	bedSizeMm,
 	originCorner,
-	pageOffsetMm,
 }: RulerProps) {
 	if (length <= 0) return null;
 
@@ -38,7 +36,8 @@ export function Ruler({
 
 	// Ticks are generated in screen/content space (origin at the top-left of the work
 	// area) so they stay aligned with the grid; the origin corner only flips which value
-	// is *displayed* at each position.
+	// is *displayed* at each position. The bed corner is always the ruler origin (0);
+	// page offset is a visual guide only and does not enter ruler labels.
 	const flip =
 		orientation === "horizontal"
 			? originCorner.includes("right")
@@ -58,12 +57,7 @@ export function Ruler({
 			<title>Ruler</title>
 			{ticks.map((tick) => {
 				const pos = tick * transform.k + offset;
-				const label = Number(
-					(flip
-						? bedSizeMm - tick - pageOffsetMm
-						: tick - pageOffsetMm
-					).toFixed(4),
-				);
+				const label = Number((flip ? bedSizeMm - tick : tick).toFixed(4));
 				return orientation === "horizontal" ? (
 					<g key={tick}>
 						<line

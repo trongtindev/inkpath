@@ -125,7 +125,13 @@ explicitly asks for a migration note. Don't leave "there's no X anymore"
 or "used to be Y" asides in AGENTS.md or comments to explain an absence —
 describe the current design only. A sentence explaining what's no longer
 there is still a trace of the old approach, just inverted, and it rots the
-same way a leftover comment does.
+same way a leftover comment does. This includes schema-migration code:
+`match version { 1 => ..., 2 => ... }` arms are self-explanatory from the
+field names they move/rename — don't preface each arm with a `// vN -> vN+1:
+...` comment that re-narrates the history the code already encodes. Keep
+only mechanical comments about a non-obvious *how* (e.g. a two-phase
+borrow to satisfy the borrow checker), never *why this used to be
+different*.
 
 ## Keeping feature docs and README current
 
@@ -425,12 +431,13 @@ live on `PageSetup` (not `MachineSettings` — the offset positions the
 page on the bed, so it belongs to the page domain), measured in mm from
 `originCorner`, inward along each axis, to the page origin on the bed —
 for machines whose travel area is larger than the bed, this lets the
-page origin sit away from (including outside) the bed rect; both
-`EditorCanvas` and `Ruler` account for the offset when placing the page
-rect and tick labels, and the GCode pipeline subtracts it so output
-coordinates are relative to the page origin. This backend-owns-state /
-frontend-owns-UI split is the pattern for future domain state — see "State
-ownership" above.
+page origin sit away from (including outside) the bed rect. The offset is
+a visual guide only: `EditorCanvas` and `Ruler` account for it when
+placing the page rect and tick labels, but it does NOT enter GCode —
+objects are placed in bed-space already, so the bed corner is always the
+GCode origin (0,0), and `origin_corner` only selects which physical bed
+corner that is. This backend-owns-state / frontend-owns-UI split is the
+pattern for future domain state — see "State ownership" above.
 
 `PenLiftConfig` (`PenLiftKind::ZAxis { down_z, up_z }` /
 `PenLiftKind::Servo { pin, down_angle, up_angle }` /
@@ -673,10 +680,12 @@ draw → pen up → ... → job end), and never branches on `ObjectKind` or
 
 **Coordinate convention**: axes-point-inward. All coordinates are
 positive within the bed, regardless of `OriginCorner` — `coords.rs`
-transforms object-space coordinates to bed-space based on origin corner
-(see the pinned coordinate-transform tests in `document.rs`). Coordinate
-precision is controlled by `gcode_coord_precision` (decimal places) on
-`MachineSettings`.
+transforms bed-space coordinates to GCode output coordinates by mirroring
+the axes based on origin corner (the bed corner is always the GCode
+origin 0,0; `origin_corner` only selects which physical bed corner that
+is). Page offset is a visual guide only and does NOT enter this
+transform. Coordinate precision is controlled by `gcode_coord_precision`
+(decimal places) on `MachineSettings`.
 
 **Toolchange future-proofing**: `DocumentObject.pen_id` (default 0)
 exists; the pipeline groups objects by `pen_id` and emits the

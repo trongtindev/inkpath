@@ -109,12 +109,6 @@ fn migrate_value(mut value: Value) -> Value {
 
     while version < CURRENT_SCHEMA_VERSION {
         match version {
-            // v1 -> v2: rename machine.originOffsetXMm/YMm to
-            // pageOffsetXMm/YMm. The offset now positions the page rect
-            // on the bed (and is subtracted by the GCode pipeline so
-            // output is relative to the page origin), not the plotter's
-            // physical zero - but the numeric value is unchanged, so a
-            // straight rename is the whole migration.
             1 => {
                 if let Some(machine) = value.get_mut("machine").and_then(|m| m.as_object_mut()) {
                     if let Some(v) = machine.remove("originOffsetXMm") {
@@ -126,13 +120,10 @@ fn migrate_value(mut value: Value) -> Value {
                 }
                 version = 2;
             }
-            // v2 -> v3: move pageOffsetXMm/YMm from `machine` to `pageSetup`.
-            // The offset positions the page on the bed (and is subtracted by
-            // the GCode pipeline so output is relative to the page origin),
-            // so it belongs on `PageSetup`, not `MachineSettings`. Numeric
-            // value is unchanged - a straight move. Two phases so each
-            // mutable borrow of `value` is its own scope.
             2 => {
+                // Two-phase move so each mutable borrow of `value` is its
+                // own scope: remove from `machine` first, then insert into
+                // `pageSetup`.
                 let moved: Option<(Value, Value)> = {
                     let machine = value
                         .get_mut("machine")
@@ -146,9 +137,6 @@ fn migrate_value(mut value: Value) -> Value {
                     }
                 };
                 if let Some((x, y)) = moved {
-                    // Ensure `pageSetup` exists before moving into it - a v2
-                    // file written before `PageSetup` gained `page_offset_*`
-                    // may not have a `pageSetup` object at all.
                     let page_setup = value
                         .as_object_mut()
                         .and_then(|map| {
@@ -372,11 +360,6 @@ mod tests {
 
     #[test]
     fn migrates_v1_origin_offset_through_v2_to_v3_page_setup() {
-        // v1 stores the offset under `machine.originOffsetXMm`/`originOffsetYMm`.
-        // v2 renames to `machine.pageOffsetXMm`/`pageOffsetYMm`. v3 moves it
-        // out of `machine` onto `pageSetup` (it positions the page on the bed,
-        // so it belongs on `PageSetup`). The numeric value survives both
-        // hops unchanged.
         let raw = r#"{"schemaVersion": 1, "machine": {"originOffsetXMm": 10.0, "originOffsetYMm": 20.0}}"#;
         let settings = resolve_settings(raw);
         assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);
@@ -386,8 +369,6 @@ mod tests {
 
     #[test]
     fn migrates_v2_machine_page_offset_to_v3_page_setup() {
-        // v2 already has the renamed `pageOffsetXMm`/`pageOffsetYMm` on
-        // `machine`; v3 moves them onto `pageSetup`.
         let raw = r#"{"schemaVersion": 2, "machine": {"pageOffsetXMm": 5.0, "pageOffsetYMm": 15.0}, "pageSetup": {}}"#;
         let settings = resolve_settings(raw);
         assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);

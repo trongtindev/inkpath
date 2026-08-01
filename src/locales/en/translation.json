@@ -189,7 +189,7 @@
 		"offset": {
 			"x": "Page offset X (mm)",
 			"y": "Page offset Y (mm)",
-			"help": "Distance from the origin corner to the page origin on the bed, inward along each axis. Use a negative value (or one past the bed edge) if the page origin sits outside the bed within a larger travel area. GCode output is relative to this page origin."
+			"help": "Distance from the origin corner to the page origin on the bed, inward along each axis. Use a negative value (or one past the bed edge) if the page origin sits outside the bed within a larger travel area. Visual guide only — does not enter GCode; the bed corner is always the GCode origin."
 		},
 		"overlay": {
 			"addImage": "Add image",

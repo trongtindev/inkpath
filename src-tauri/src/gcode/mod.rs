@@ -119,7 +119,7 @@ pub fn export_gcode(
         object_paths.push((*object, paths));
     }
 
-    // Transform bed-space paths to GCode coordinates (origin corner, offset).
+    // Transform bed-space paths to GCode coordinates (origin corner mirror).
     // Done before the header so bounding boxes are available for
     // EXCLUDE_OBJECT_DEFINE metadata.
     let object_paths: Vec<(&crate::document::DocumentObject, Vec<FlattenedPath>)> = object_paths

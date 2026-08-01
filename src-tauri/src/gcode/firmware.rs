@@ -42,7 +42,7 @@ pub trait FirmwareGcodeProfile: Send + Sync {
     /// Firmware-specific command that declares an object's geometry in the
     /// GCode header, so the controller can power exclude-object UI and
     /// adaptive bed mesh. `center` and `polygon` are in GCode output
-    /// coordinates (post origin-corner/offset transform). Returns `None`
+    /// coordinates (post origin-corner mirror). Returns `None`
     /// when the firmware has no native exclude-object support.
     fn exclude_object_define(
         &self,

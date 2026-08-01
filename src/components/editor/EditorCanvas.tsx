@@ -117,7 +117,6 @@ export function EditorCanvas() {
 				thickness={RULER_THICKNESS_PX}
 				bedSizeMm={bedWidthMm}
 				originCorner={originCorner}
-				pageOffsetMm={pageOffsetXMm}
 			/>
 			<Ruler
 				orientation="vertical"
@@ -126,7 +125,6 @@ export function EditorCanvas() {
 				thickness={RULER_THICKNESS_PX}
 				bedSizeMm={bedHeightMm}
 				originCorner={originCorner}
-				pageOffsetMm={pageOffsetYMm}
 			/>
 			<div className="relative overflow-hidden bg-background">
 				<svg
