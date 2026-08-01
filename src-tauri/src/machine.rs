@@ -106,6 +106,15 @@ pub const GCODE_COORD_PRECISION_DEFAULT: usize = 3;
 /// Orca Slicer/PrusaSlicer emit, which Mainsail/Fluidd display in their
 /// job list.
 pub const THUMBNAIL_DEFAULT_SIZE_PX: u32 = 220;
+/// Default bed dimensions in mm. A common mid-size DIY/CNC plotter bed.
+pub const BED_DEFAULT_WIDTH_MM: f64 = 300.0;
+pub const BED_DEFAULT_HEIGHT_MM: f64 = 300.0;
+/// Default travel (pen-up) velocity in mm/s.
+pub const TRAVEL_VELOCITY_DEFAULT_MM_S: f64 = 50.0;
+/// Default draw (pen-down) velocity in mm/s.
+pub const DRAW_VELOCITY_DEFAULT_MM_S: f64 = 30.0;
+/// Default acceleration in mm/s^2.
+pub const ACCELERATION_DEFAULT_MM_S2: f64 = 500.0;
 
 /// Pen-lift mechanism configuration. Owns the pen up/down *content* — the
 /// `FirmwareGcodeProfile` trait owns the *syntax* (servo command format per
@@ -165,13 +174,6 @@ pub struct MachineSettings {
     pub bed_width_mm: f64,
     pub bed_height_mm: f64,
     pub origin_corner: OriginCorner,
-    /// Offset in mm from `origin_corner`, measured inward along each axis,
-    /// to the plotter's actual physical zero (GCode 0,0). Lets the origin
-    /// sit away from the bed corner - including outside the bed rect
-    /// entirely (negative or beyond bed size) - for machines whose travel
-    /// area is larger than the bed.
-    pub origin_offset_x_mm: f64,
-    pub origin_offset_y_mm: f64,
     pub firmware: Firmware,
     pub gcode_macros: GcodeMacros,
     pub travel_velocity_mm_s: f64,
@@ -198,16 +200,14 @@ pub struct MachineSettings {
 impl Default for MachineSettings {
     fn default() -> Self {
         Self {
-            bed_width_mm: 300.0,
-            bed_height_mm: 300.0,
+            bed_width_mm: BED_DEFAULT_WIDTH_MM,
+            bed_height_mm: BED_DEFAULT_HEIGHT_MM,
             origin_corner: OriginCorner::default(),
-            origin_offset_x_mm: 0.0,
-            origin_offset_y_mm: 0.0,
             firmware: Firmware::default(),
             gcode_macros: GcodeMacros::default(),
-            travel_velocity_mm_s: 50.0,
-            draw_velocity_mm_s: 30.0,
-            acceleration_mm_s2: 500.0,
+            travel_velocity_mm_s: TRAVEL_VELOCITY_DEFAULT_MM_S,
+            draw_velocity_mm_s: DRAW_VELOCITY_DEFAULT_MM_S,
+            acceleration_mm_s2: ACCELERATION_DEFAULT_MM_S2,
             pen_lift: PenLiftConfig::default(),
             pen: PenConfig::default(),
             flatten_tolerance_mm: FLATTEN_DEFAULT_TOLERANCE_MM,

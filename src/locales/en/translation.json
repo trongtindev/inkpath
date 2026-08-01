@@ -39,9 +39,6 @@
 			"bedWidth": "Bed width (mm)",
 			"bedHeight": "Bed height (mm)",
 			"originCorner": "Origin corner",
-			"originOffsetX": "Origin offset X (mm)",
-			"originOffsetY": "Origin offset Y (mm)",
-			"originOffsetHelp": "Distance from the origin corner to the plotter's actual zero position, inward along each axis. Use a negative value (or one past the bed edge) if the plotter's zero sits outside the bed within a larger travel area.",
 			"originCornerHelp": {
 				"back-left": "Back-left: standard CNC, most pen plotters (Y+ toward front)",
 				"back-right": "Back-right: mirrored CNC (Y+ toward front)",
@@ -188,6 +185,11 @@
 		"custom": {
 			"width": "Width (mm)",
 			"height": "Height (mm)"
+		},
+		"offset": {
+			"x": "Page offset X (mm)",
+			"y": "Page offset Y (mm)",
+			"help": "Distance from the origin corner to the page origin on the bed, inward along each axis. Use a negative value (or one past the bed edge) if the page origin sits outside the bed within a larger travel area. GCode output is relative to this page origin."
 		},
 		"overlay": {
 			"addImage": "Add image",

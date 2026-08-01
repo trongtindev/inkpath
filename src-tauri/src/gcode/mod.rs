@@ -124,7 +124,7 @@ pub fn export_gcode(
     // EXCLUDE_OBJECT_DEFINE metadata.
     let object_paths: Vec<(&crate::document::DocumentObject, Vec<FlattenedPath>)> = object_paths
         .into_iter()
-        .map(|(obj, paths)| (obj, coords::transform_paths(paths, machine)))
+        .map(|(obj, paths)| (obj, coords::transform_paths(paths, &settings)))
         .collect();
 
     gcode.push_str(&format!("; Objects: {}\n", objects.len()));

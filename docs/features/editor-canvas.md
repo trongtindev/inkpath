@@ -13,7 +13,7 @@ as an SVG, with document objects placed on top.
 - **Grid** (`CanvasGrid`) and **ruler** (`Ruler`) as children that read the
   shared zoom/pan transform. Ruler tick math lives in `src/lib/editor/ticks.ts`.
 - **Origin gizmo** (`OriginAxisGizmo`) draws X/Y axis arrows at the origin
-  corner, accounting for origin offset.
+  corner, accounting for page offset.
 - **Document objects** render as SVG children of the zoom/pan `<g>` group.
   Text objects render as `<path>` elements (not `<text>`) using glyph outline
   data — WYSIWYG with export.

@@ -16,8 +16,6 @@ const mockSettings: AppSettings = {
 		bedWidthMm: 300,
 		bedHeightMm: 300,
 		originCorner: "back-left",
-		originOffsetXMm: 0,
-		originOffsetYMm: 0,
 		firmware: "grbl",
 		gcodeMacros: {
 			jobStart: "",
@@ -50,7 +48,13 @@ const mockSettings: AppSettings = {
 		thumbnailSizePx: 64,
 	},
 	editor: { autoCenterOnSelect: true },
-	pageSetup: { pageSize: "a4", customWidthMm: 210, customHeightMm: 297 },
+	pageSetup: {
+		pageSize: "a4",
+		customWidthMm: 210,
+		customHeightMm: 297,
+		pageOffsetXMm: 0,
+		pageOffsetYMm: 0,
+	},
 };
 
 describe("settings store boot", () => {

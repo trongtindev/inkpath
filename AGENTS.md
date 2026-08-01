@@ -384,10 +384,10 @@ commands, not app-defined ones.
 
 ### Machine settings
 
-Machine config (bed width/height in mm, origin corner, an origin offset in
-mm, firmware, pen-lift mechanism, pen settings, motion/velocity settings,
-and output/editor defaults; default origin is back-left with zero offset,
-default firmware is Grbl, default pen-lift is ZAxis with `down_z: 0.0`/
+Machine config (bed width/height in mm, origin corner, firmware,
+pen-lift mechanism, pen settings, motion/velocity settings, and
+output/editor defaults; default origin is back-left, default firmware is
+Grbl, default pen-lift is ZAxis with `down_z: 0.0`/
 `up_z: 5.0` — universal, works on any GCode firmware including Klipper 3D
 printers with a pen on the Z-axis) is backend state: the
 `MachineSettings`/`OriginCorner`/`Firmware`/`PenLiftKind`/`PenLiftConfig`/
@@ -420,12 +420,15 @@ each value to a translated label via `getOriginCornerLabel()`/
 `getFirmwareLabel()`/`getPenLiftKindLabel()` - the compiler-checked
 `Record<OriginCorner | Firmware | PenLiftKind, string>` key maps in that
 same file are the one place any new consumer should read labels from,
-rather than redeclaring its own copy. `originOffsetXMm`/`originOffsetYMm`
-are measured in mm from `originCorner`, inward along each axis, to the
-plotter's actual physical zero — for machines whose travel area is larger
-than the bed, this lets the origin sit away from (including outside) the bed
-rect; both `EditorCanvas` and `Ruler` account for the offset when placing
-the origin marker and tick labels. This backend-owns-state /
+rather than redeclaring its own copy. `pageOffsetXMm`/`pageOffsetYMm`
+live on `PageSetup` (not `MachineSettings` — the offset positions the
+page on the bed, so it belongs to the page domain), measured in mm from
+`originCorner`, inward along each axis, to the page origin on the bed —
+for machines whose travel area is larger than the bed, this lets the
+page origin sit away from (including outside) the bed rect; both
+`EditorCanvas` and `Ruler` account for the offset when placing the page
+rect and tick labels, and the GCode pipeline subtracts it so output
+coordinates are relative to the page origin. This backend-owns-state /
 frontend-owns-UI split is the pattern for future domain state — see "State
 ownership" above.
 

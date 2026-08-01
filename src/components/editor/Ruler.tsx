@@ -16,7 +16,7 @@ interface RulerProps {
 	thickness: number;
 	bedSizeMm: number;
 	originCorner: OriginCorner;
-	originOffsetMm: number;
+	pageOffsetMm: number;
 }
 
 export function Ruler({
@@ -26,7 +26,7 @@ export function Ruler({
 	thickness,
 	bedSizeMm,
 	originCorner,
-	originOffsetMm,
+	pageOffsetMm,
 }: RulerProps) {
 	if (length <= 0) return null;
 
@@ -60,8 +60,8 @@ export function Ruler({
 				const pos = tick * transform.k + offset;
 				const label = Number(
 					(flip
-						? bedSizeMm - tick - originOffsetMm
-						: tick - originOffsetMm
+						? bedSizeMm - tick - pageOffsetMm
+						: tick - pageOffsetMm
 					).toFixed(4),
 				);
 				return orientation === "horizontal" ? (

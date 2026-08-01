@@ -59,7 +59,7 @@ pub fn settings_error_codes() -> Vec<SettingsErrorCode> {
 /// older files can't just be defaulted into (renamed/removed/restructured
 /// fields). Purely additive fields don't need a bump - `#[serde(default)]`
 /// on the struct already resolves those.
-pub const CURRENT_SCHEMA_VERSION: u32 = 1;
+pub const CURRENT_SCHEMA_VERSION: u32 = 3;
 
 /// App-wide preferences, persisted to disk and shared across features.
 /// Other features add their own preference sections here as fields (each
@@ -108,7 +108,69 @@ fn migrate_value(mut value: Value) -> Value {
         .unwrap_or(0) as u32;
 
     while version < CURRENT_SCHEMA_VERSION {
-        version = CURRENT_SCHEMA_VERSION;
+        match version {
+            // v1 -> v2: rename machine.originOffsetXMm/YMm to
+            // pageOffsetXMm/YMm. The offset now positions the page rect
+            // on the bed (and is subtracted by the GCode pipeline so
+            // output is relative to the page origin), not the plotter's
+            // physical zero - but the numeric value is unchanged, so a
+            // straight rename is the whole migration.
+            1 => {
+                if let Some(machine) = value.get_mut("machine").and_then(|m| m.as_object_mut()) {
+                    if let Some(v) = machine.remove("originOffsetXMm") {
+                        machine.insert("pageOffsetXMm".into(), v);
+                    }
+                    if let Some(v) = machine.remove("originOffsetYMm") {
+                        machine.insert("pageOffsetYMm".into(), v);
+                    }
+                }
+                version = 2;
+            }
+            // v2 -> v3: move pageOffsetXMm/YMm from `machine` to `pageSetup`.
+            // The offset positions the page on the bed (and is subtracted by
+            // the GCode pipeline so output is relative to the page origin),
+            // so it belongs on `PageSetup`, not `MachineSettings`. Numeric
+            // value is unchanged - a straight move. Two phases so each
+            // mutable borrow of `value` is its own scope.
+            2 => {
+                let moved: Option<(Value, Value)> = {
+                    let machine = value
+                        .get_mut("machine")
+                        .and_then(|m| m.as_object_mut());
+                    if let Some(machine) = machine {
+                        let x = machine.remove("pageOffsetXMm");
+                        let y = machine.remove("pageOffsetYMm");
+                        x.zip(y)
+                    } else {
+                        None
+                    }
+                };
+                if let Some((x, y)) = moved {
+                    // Ensure `pageSetup` exists before moving into it - a v2
+                    // file written before `PageSetup` gained `page_offset_*`
+                    // may not have a `pageSetup` object at all.
+                    let page_setup = value
+                        .as_object_mut()
+                        .and_then(|map| {
+                            if !map.contains_key("pageSetup") {
+                                map.insert(
+                                    "pageSetup".into(),
+                    serde_json::Value::Object(serde_json::Map::new()),
+                                );
+                            }
+                            map.get_mut("pageSetup").and_then(|p| p.as_object_mut())
+                        });
+                    if let Some(page_setup) = page_setup {
+                        page_setup.insert("pageOffsetXMm".into(), x);
+                        page_setup.insert("pageOffsetYMm".into(), y);
+                    }
+                }
+                version = 3;
+            }
+            _ => {
+                version = CURRENT_SCHEMA_VERSION;
+            }
+        }
     }
 
     if let Value::Object(map) = &mut value {
@@ -263,18 +325,31 @@ mod tests {
         // fields like this resolve via `#[serde(default)]`, no migration
         // arm needed.
         let settings = resolve_settings(r#"{"schemaVersion": 1}"#);
-        assert_eq!(settings.machine.bed_width_mm, 300.0);
-        assert_eq!(settings.machine.bed_height_mm, 300.0);
+        assert_eq!(
+            settings.machine.bed_width_mm,
+            crate::machine::BED_DEFAULT_WIDTH_MM
+        );
+        assert_eq!(
+            settings.machine.bed_height_mm,
+            crate::machine::BED_DEFAULT_HEIGHT_MM
+        );
         assert_eq!(
             settings.machine.origin_corner,
             crate::machine::OriginCorner::BackLeft
         );
-        assert_eq!(settings.machine.origin_offset_x_mm, 0.0);
-        assert_eq!(settings.machine.origin_offset_y_mm, 0.0);
         assert_eq!(settings.machine.firmware, crate::machine::Firmware::Grbl);
-        assert_eq!(settings.machine.travel_velocity_mm_s, 50.0);
-        assert_eq!(settings.machine.draw_velocity_mm_s, 30.0);
-        assert_eq!(settings.machine.acceleration_mm_s2, 500.0);
+        assert_eq!(
+            settings.machine.travel_velocity_mm_s,
+            crate::machine::TRAVEL_VELOCITY_DEFAULT_MM_S
+        );
+        assert_eq!(
+            settings.machine.draw_velocity_mm_s,
+            crate::machine::DRAW_VELOCITY_DEFAULT_MM_S
+        );
+        assert_eq!(
+            settings.machine.acceleration_mm_s2,
+            crate::machine::ACCELERATION_DEFAULT_MM_S2
+        );
         assert_eq!(
             settings.machine.pen_lift.kind,
             crate::machine::PenLiftKind::ZAxis
@@ -293,5 +368,30 @@ mod tests {
             settings.machine.thumbnail_size_px,
             crate::machine::THUMBNAIL_DEFAULT_SIZE_PX
         );
+    }
+
+    #[test]
+    fn migrates_v1_origin_offset_through_v2_to_v3_page_setup() {
+        // v1 stores the offset under `machine.originOffsetXMm`/`originOffsetYMm`.
+        // v2 renames to `machine.pageOffsetXMm`/`pageOffsetYMm`. v3 moves it
+        // out of `machine` onto `pageSetup` (it positions the page on the bed,
+        // so it belongs on `PageSetup`). The numeric value survives both
+        // hops unchanged.
+        let raw = r#"{"schemaVersion": 1, "machine": {"originOffsetXMm": 10.0, "originOffsetYMm": 20.0}}"#;
+        let settings = resolve_settings(raw);
+        assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);
+        assert_eq!(settings.page_setup.page_offset_x_mm, 10.0);
+        assert_eq!(settings.page_setup.page_offset_y_mm, 20.0);
+    }
+
+    #[test]
+    fn migrates_v2_machine_page_offset_to_v3_page_setup() {
+        // v2 already has the renamed `pageOffsetXMm`/`pageOffsetYMm` on
+        // `machine`; v3 moves them onto `pageSetup`.
+        let raw = r#"{"schemaVersion": 2, "machine": {"pageOffsetXMm": 5.0, "pageOffsetYMm": 15.0}, "pageSetup": {}}"#;
+        let settings = resolve_settings(raw);
+        assert_eq!(settings.schema_version, CURRENT_SCHEMA_VERSION);
+        assert_eq!(settings.page_setup.page_offset_x_mm, 5.0);
+        assert_eq!(settings.page_setup.page_offset_y_mm, 15.0);
     }
 }

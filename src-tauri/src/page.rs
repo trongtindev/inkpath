@@ -66,17 +66,21 @@ pub struct PageSizeOption {
 }
 
 /// Page/media setup persisted as the `page_setup` field on `AppSettings`.
-/// The page is a visual editor guide only — it does not affect GCode
-/// output. `custom_width_mm` / `custom_height_mm` are only used when
-/// `page_size` is `Custom`, but are always present so the UI can
-/// round-trip them without losing the user's values when switching
-/// between preset and custom.
+/// `custom_width_mm` / `custom_height_mm` are only used when `page_size`
+/// is `Custom`, but are always present so the UI can round-trip them
+/// without losing the user's values when switching between preset and
+/// custom. `page_offset_x_mm` / `page_offset_y_mm` position the page
+/// origin on the bed (measured inward from `MachineSettings::origin_corner`
+/// along each axis) — the GCode pipeline subtracts this offset so output
+/// coordinates are relative to the page origin, not the bed corner.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PageSetup {
     pub page_size: PageSize,
     pub custom_width_mm: f32,
     pub custom_height_mm: f32,
+    pub page_offset_x_mm: f64,
+    pub page_offset_y_mm: f64,
 }
 
 fn default_page_size() -> PageSize {
@@ -97,6 +101,8 @@ impl Default for PageSetup {
             page_size: default_page_size(),
             custom_width_mm: default_custom_width(),
             custom_height_mm: default_custom_height(),
+            page_offset_x_mm: 0.0,
+            page_offset_y_mm: 0.0,
         }
     }
 }
@@ -165,6 +171,8 @@ mod tests {
         assert_eq!(setup.page_size, PageSize::A4);
         assert_eq!(setup.custom_width_mm, 210.0);
         assert_eq!(setup.custom_height_mm, 297.0);
+        assert_eq!(setup.page_offset_x_mm, 0.0);
+        assert_eq!(setup.page_offset_y_mm, 0.0);
     }
 
     #[test]
@@ -181,5 +189,7 @@ mod tests {
         assert_eq!(setup.page_size, PageSize::A4);
         assert_eq!(setup.custom_width_mm, 210.0);
         assert_eq!(setup.custom_height_mm, 297.0);
+        assert_eq!(setup.page_offset_x_mm, 0.0);
+        assert_eq!(setup.page_offset_y_mm, 0.0);
     }
 }

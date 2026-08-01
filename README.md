@@ -21,7 +21,7 @@ Klipper exclude-object metadata, and embedded PNG thumbnails.
 - **Document objects** — Text objects rendered as true glyph outlines
   (WYSIWYG with export). Undo/redo, clone, soft-delete. Session-only state.
   See [docs/features/document-objects.md](docs/features/document-objects.md).
-- **Machine settings** — Bed size, origin corner, origin offset, firmware
+- **Machine settings** — Bed size, origin corner, firmware
   (Grbl/Klipper/Marlin/Custom), pen-lift mechanism (Z-axis/servo/custom),
   pen config, motion/velocity, GCode macros.
   See [docs/features/machine-settings.md](docs/features/machine-settings.md).
@@ -29,7 +29,8 @@ Klipper exclude-object metadata, and embedded PNG thumbnails.
   flatten → (optional hatch fill) → coordinate transform → GCode. Firmware
   profiles, Klipper exclude-object metadata, embedded PNG thumbnail.
   See [docs/features/gcode-generation.md](docs/features/gcode-generation.md).
-- **Page setup** — ISO 216 A-series page sizes as a visual editor guide.
+- **Page setup** — ISO 216 A-series page sizes plus page offset (positions
+  the page on the bed; GCode output is relative to the page origin).
   See [docs/features/page-setup.md](docs/features/page-setup.md).
 - **Overlay images** — Reference image layer behind objects for tracing.
   See [docs/features/overlay-images.md](docs/features/overlay-images.md).

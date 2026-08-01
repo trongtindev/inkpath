@@ -186,41 +186,6 @@ export function MachineSettingsDialog() {
 									)}
 								</p>
 								<div className="grid gap-2">
-									<Label htmlFor="origin-offset-x">
-										{t("machine.dialog.originOffsetX")}
-									</Label>
-									<Input
-										id="origin-offset-x"
-										type="number"
-										value={formState.originOffsetXMm}
-										onChange={(event) =>
-											setFormState((prev) => ({
-												...prev,
-												originOffsetXMm: Number(event.target.value),
-											}))
-										}
-									/>
-								</div>
-								<div className="grid gap-2">
-									<Label htmlFor="origin-offset-y">
-										{t("machine.dialog.originOffsetY")}
-									</Label>
-									<Input
-										id="origin-offset-y"
-										type="number"
-										value={formState.originOffsetYMm}
-										onChange={(event) =>
-											setFormState((prev) => ({
-												...prev,
-												originOffsetYMm: Number(event.target.value),
-											}))
-										}
-									/>
-								</div>
-								<p className="col-span-2 text-sm text-muted-foreground">
-									{t("machine.dialog.originOffsetHelp")}
-								</p>
-								<div className="grid gap-2">
 									<Label htmlFor="travel-velocity">
 										{t("machine.dialog.travelVelocity")}
 									</Label>

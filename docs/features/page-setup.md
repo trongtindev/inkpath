@@ -1,6 +1,6 @@
 # Page setup
 
-Page setup is a visual editor guide — the page does not affect GCode output.
+Page setup configures the page size and its position on the plotter bed.
 
 ## What it does
 
@@ -11,6 +11,12 @@ Page setup is a visual editor guide — the page does not affect GCode output.
 - `custom_width_mm` / `custom_height_mm` are always present (even when a
   preset is selected) so the UI can round-trip them without losing the
   user's values when switching between preset and custom.
+- **Page offset** (`pageOffsetXMm`/`pageOffsetYMm`): X/Y mm from the
+  machine's origin corner, inward along each axis, to the page origin on
+  the bed. For machines whose travel area is larger than the bed, this
+  lets the page origin sit away from (including outside) the bed rect.
+  The GCode pipeline subtracts this offset so output coordinates are
+  relative to the page origin, not the bed corner.
 
 ## Key files
 

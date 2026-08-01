@@ -86,6 +86,50 @@ export function PageTab() {
 					</div>
 				</div>
 			)}
+
+			<div className="flex items-center gap-2">
+				<div className="flex flex-col gap-1">
+					<Label
+						htmlFor="page-offset-x"
+						className="text-xs text-muted-foreground"
+					>
+						{t("pageSetup.offset.x")}
+					</Label>
+					<Input
+						id="page-offset-x"
+						type="number"
+						value={pageSetup.pageOffsetXMm}
+						onChange={(e) =>
+							setPageSetup({
+								...pageSetup,
+								pageOffsetXMm: Number(e.target.value),
+							})
+						}
+					/>
+				</div>
+				<div className="flex flex-col gap-1">
+					<Label
+						htmlFor="page-offset-y"
+						className="text-xs text-muted-foreground"
+					>
+						{t("pageSetup.offset.y")}
+					</Label>
+					<Input
+						id="page-offset-y"
+						type="number"
+						value={pageSetup.pageOffsetYMm}
+						onChange={(e) =>
+							setPageSetup({
+								...pageSetup,
+								pageOffsetYMm: Number(e.target.value),
+							})
+						}
+					/>
+				</div>
+			</div>
+			<p className="text-sm text-muted-foreground">
+				{t("pageSetup.offset.help")}
+			</p>
 		</div>
 	);
 }

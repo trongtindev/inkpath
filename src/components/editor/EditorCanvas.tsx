@@ -24,14 +24,9 @@ import { Ruler } from "./Ruler";
 
 export function EditorCanvas() {
 	const { t } = useTranslation();
-	const {
-		bedWidthMm,
-		bedHeightMm,
-		originCorner,
-		originOffsetXMm,
-		originOffsetYMm,
-	} = useMachineSettings();
+	const { bedWidthMm, bedHeightMm, originCorner } = useMachineSettings();
 	const pageSetup = usePageSetup();
+	const { pageOffsetXMm, pageOffsetYMm } = pageSetup;
 	const pageOptions = usePageOptions();
 	const objects = useDocumentStore((s) => s.objects);
 	const selectedId = useDocumentStore((s) => s.selectedId);
@@ -79,11 +74,11 @@ export function EditorCanvas() {
 	const overlayImages = useOverlayStore((s) => s.images);
 
 	const originX = originCorner.includes("right")
-		? bedWidthMm - originOffsetXMm
-		: originOffsetXMm;
+		? bedWidthMm - pageOffsetXMm
+		: pageOffsetXMm;
 	const originY = originCorner.includes("front")
-		? bedHeightMm - originOffsetYMm
-		: originOffsetYMm;
+		? bedHeightMm - pageOffsetYMm
+		: pageOffsetYMm;
 
 	const pageDims: { widthMm: number; heightMm: number } | null = (() => {
 		if (pageSetup.pageSize === "custom") {
@@ -122,7 +117,7 @@ export function EditorCanvas() {
 				thickness={RULER_THICKNESS_PX}
 				bedSizeMm={bedWidthMm}
 				originCorner={originCorner}
-				originOffsetMm={originOffsetXMm}
+				pageOffsetMm={pageOffsetXMm}
 			/>
 			<Ruler
 				orientation="vertical"
@@ -131,7 +126,7 @@ export function EditorCanvas() {
 				thickness={RULER_THICKNESS_PX}
 				bedSizeMm={bedHeightMm}
 				originCorner={originCorner}
-				originOffsetMm={originOffsetYMm}
+				pageOffsetMm={pageOffsetYMm}
 			/>
 			<div className="relative overflow-hidden bg-background">
 				<svg

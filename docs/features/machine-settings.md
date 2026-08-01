@@ -8,10 +8,6 @@ Machine configuration is backend state persisted as the `machine` field on
 - **Bed**: width/height in mm.
 - **Origin corner**: back-left / back-right / front-left / front-right.
   Determines which corner of the SVG rect the origin marker is drawn at.
-- **Origin offset**: X/Y mm from the origin corner, inward along each axis,
-  to the plotter's actual physical zero. For machines whose travel area is
-  larger than the bed, this lets the origin sit away from (including outside)
-  the bed rect.
 - **Firmware**: Grbl / Klipper / Marlin / Custom. Drives GCode syntax
   (feed-rate format, servo commands, accel setup, exclude-object markers).
 - **Pen-lift mechanism**: Z-axis (`G0 Z{down}`/`G0 Z{up}`) / Servo

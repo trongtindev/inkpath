@@ -1,18 +1,21 @@
-use crate::machine::{MachineSettings, OriginCorner};
+use crate::machine::OriginCorner;
+use crate::settings::AppSettings;
 
 use super::vectorize::FlattenedPath;
 
-pub fn bed_to_gcode(x_mm: f64, y_mm: f64, settings: &MachineSettings) -> (f64, f64) {
-    let corner = settings.origin_corner;
+pub fn bed_to_gcode(x_mm: f64, y_mm: f64, settings: &AppSettings) -> (f64, f64) {
+    let machine = &settings.machine;
+    let page = &settings.page_setup;
+    let corner = machine.origin_corner;
     let origin_x = if matches!(corner, OriginCorner::BackRight | OriginCorner::FrontRight) {
-        settings.bed_width_mm - settings.origin_offset_x_mm
+        machine.bed_width_mm - page.page_offset_x_mm
     } else {
-        settings.origin_offset_x_mm
+        page.page_offset_x_mm
     };
     let origin_y = if matches!(corner, OriginCorner::FrontLeft | OriginCorner::FrontRight) {
-        settings.bed_height_mm - settings.origin_offset_y_mm
+        machine.bed_height_mm - page.page_offset_y_mm
     } else {
-        settings.origin_offset_y_mm
+        page.page_offset_y_mm
     };
     let gcode_x = match corner {
         OriginCorner::BackLeft | OriginCorner::FrontLeft => x_mm - origin_x,
@@ -27,7 +30,7 @@ pub fn bed_to_gcode(x_mm: f64, y_mm: f64, settings: &MachineSettings) -> (f64, f
 
 pub fn transform_paths(
     paths: Vec<FlattenedPath>,
-    settings: &MachineSettings,
+    settings: &AppSettings,
 ) -> Vec<FlattenedPath> {
     paths
         .into_iter()
@@ -44,39 +47,17 @@ pub fn transform_paths(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::machine::{
-        Firmware, GcodeMacros, PenConfig, PenLiftConfig, FLATTEN_DEFAULT_TOLERANCE_MM,
-        GCODE_COORD_PRECISION_DEFAULT, THUMBNAIL_DEFAULT_SIZE_PX,
-    };
 
-    fn settings_zero_offset(corner: OriginCorner) -> MachineSettings {
-        MachineSettings {
-            bed_width_mm: 300.0,
-            bed_height_mm: 300.0,
-            origin_corner: corner,
-            origin_offset_x_mm: 0.0,
-            origin_offset_y_mm: 0.0,
-            firmware: Firmware::Grbl,
-            gcode_macros: GcodeMacros::default(),
-            travel_velocity_mm_s: 50.0,
-            draw_velocity_mm_s: 30.0,
-            acceleration_mm_s2: 500.0,
-            pen_lift: PenLiftConfig::default(),
-            pen: PenConfig::default(),
-            flatten_tolerance_mm: FLATTEN_DEFAULT_TOLERANCE_MM,
-            gcode_coord_precision: GCODE_COORD_PRECISION_DEFAULT,
-            default_text: "Text".to_string(),
-            default_font_size_mm: 10.0,
-            clone_offset_mm: 10.0,
-            embed_thumbnail: true,
-            thumbnail_size_px: THUMBNAIL_DEFAULT_SIZE_PX,
-        }
+    fn settings_zero_offset(corner: OriginCorner) -> AppSettings {
+        let mut s = AppSettings::default();
+        s.machine.origin_corner = corner;
+        s
     }
 
-    fn settings_nonzero_offset(corner: OriginCorner) -> MachineSettings {
+    fn settings_nonzero_offset(corner: OriginCorner) -> AppSettings {
         let mut s = settings_zero_offset(corner);
-        s.origin_offset_x_mm = 10.0;
-        s.origin_offset_y_mm = 20.0;
+        s.page_setup.page_offset_x_mm = 10.0;
+        s.page_setup.page_offset_y_mm = 20.0;
         s
     }
 
