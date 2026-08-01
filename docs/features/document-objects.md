@@ -9,8 +9,8 @@ with path/image planned for the future.
   (`Mutex<DocumentState>`), not persisted to `settings.json`. No project
   save/open exists yet.
 - **Text objects**: rendered as `<path>` elements using glyph outline data
-  from the Rust `get_text_outlines` command — no browser font rendering,
-  no `<text>`, no `@font-face`. The same outlines preview and export use.
+  from the Rust `get_text_outlines` command. The same outlines preview and
+  export use.
 - **Undo/redo**: Arc-snapshot stack. `mark_history()` takes an `Arc::clone`
   of the current objects vector (O(1)), the stack caps at 100 entries, and
   undo/redo swaps the `Arc` pointer rather than cloning the data. Selection

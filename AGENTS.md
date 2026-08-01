@@ -4,12 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-InkPath is a GCode generator for pen plotter machines. It's a native desktop
-app only, wrapped in Tauri v2 (React + TypeScript frontend, Rust backend) —
-there is no supported standalone web build/deployment. Settings/prefs are
-resolved via real Tauri IPC calls (`src/lib/settings/store.ts`), so the app
-requires the Tauri shell to boot; it does not run stand-alone in a plain
-browser tab.
+InkPath is a GCode generator for pen plotter machines. It's a native
+desktop app, wrapped in Tauri v2 (React + TypeScript frontend, Rust
+backend). Settings/prefs are resolved via real Tauri IPC calls
+(`src/lib/settings/store.ts`), so the app requires the Tauri shell to
+boot.
 
 ## Commands
 
@@ -21,7 +20,7 @@ pnpm install
 # Desktop app (opens native window via Tauri; runs Vite dev server underneath)
 pnpm dev
 
-# Frontend only, in a regular browser — UI/layout iteration only: there's no
+# Frontend only (Vite dev server) — UI/layout iteration only: there's no
 # Tauri IPC outside the Tauri shell, so settings never boot and BootGate
 # never leaves its loading state. Not a supported way to run the app.
 pnpm frontend:dev
@@ -263,7 +262,7 @@ Document objects render as SVG children of the zoom/pan `<g>` group.
 [`TextObjectNode`](src/components/editor/objects/TextObjectNode.tsx)
 renders text objects as `<path>` elements (not `<text>`) using glyph
 outline data from the Rust `get_text_outlines` command — WYSIWYG with
-export, no browser font rendering. Drag-to-move is `d3-drag` wired in
+export. Drag-to-move is `d3-drag` wired in
 [`use-object-drag.ts`](src/hooks/use-object-drag.ts): local `useState`
 during drag (0 IPC per tick), commit to backend only on "end". Live grid
 snap during drag — the object jumps to grid lines as the pointer moves,
@@ -633,8 +632,7 @@ trait slot are ready for when it's needed.
 same approach as Inkscape/vpype. `list_fonts` returns all system font
 families as `FontInfo` for the font picker in `ObjectPropertiesPanel`.
 `get_text_outlines` returns SVG path data strings per glyph for canvas
-WYSIWYG — the same outlines preview and export use, no `<text>`, no
-`@font-face`, no browser font rendering. `rustybuzz::ttf_parser` is the
+WYSIWYG — the same outlines preview and export use. `rustybuzz::ttf_parser` is the
 re-export used for outline extraction (not `ttf-parser` directly — version
 compat). `font_family` is a field on `ObjectKind::Text`. No font
 fallback (missing glyph → visible gap + warning, not silent skip).

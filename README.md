@@ -1,7 +1,10 @@
 # InkPath
 
-GCode generator for pen plotter machines. A native desktop app built with
-[Tauri](https://tauri.app) — there is no standalone web deployment.
+InkPath is a GCode generator for pen plotter machines. Native desktop app
+built with [Tauri](https://tauri.app) v2 (Rust + React). Place text on a
+visual plotter bed, configure firmware / pen-lift / motion settings, and
+export ready-to-run GCode with true glyph outlines, optional hatch fills,
+Klipper exclude-object metadata, and embedded PNG thumbnails.
 
 ## Stack
 
@@ -57,7 +60,7 @@ pnpm dev
 `pnpm frontend:dev` runs the Vite dev server on its own for quick UI/layout
 iteration, but the app won't fully boot outside the Tauri shell — settings
 are loaded via real Tauri IPC calls (`src/lib/settings/store.ts`), which
-aren't available in a plain browser tab.
+require the Tauri runtime.
 
 ## Build
 
