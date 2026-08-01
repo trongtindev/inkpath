@@ -1,5 +1,27 @@
 use serde::{Deserialize, Serialize};
 
+// --- ISO 216 A-series page dimensions (width, height in mm) ---
+pub const A0_WIDTH_MM: f32 = 841.0;
+pub const A0_HEIGHT_MM: f32 = 1189.0;
+pub const A1_WIDTH_MM: f32 = 594.0;
+pub const A1_HEIGHT_MM: f32 = 841.0;
+pub const A2_WIDTH_MM: f32 = 420.0;
+pub const A2_HEIGHT_MM: f32 = 594.0;
+pub const A3_WIDTH_MM: f32 = 297.0;
+pub const A3_HEIGHT_MM: f32 = 420.0;
+pub const A4_WIDTH_MM: f32 = 210.0;
+pub const A4_HEIGHT_MM: f32 = 297.0;
+pub const A5_WIDTH_MM: f32 = 148.0;
+pub const A5_HEIGHT_MM: f32 = 210.0;
+pub const A6_WIDTH_MM: f32 = 105.0;
+pub const A6_HEIGHT_MM: f32 = 148.0;
+
+// --- PageSetup defaults ---
+pub const PAGE_DEFAULT_CUSTOM_WIDTH_MM: f32 = A4_WIDTH_MM;
+pub const PAGE_DEFAULT_CUSTOM_HEIGHT_MM: f32 = A4_HEIGHT_MM;
+pub const PAGE_DEFAULT_OFFSET_X_MM: f64 = 0.0;
+pub const PAGE_DEFAULT_OFFSET_Y_MM: f64 = 0.0;
+
 /// ISO 216 A-series page sizes, plus a user-defined `Custom` variant whose
 /// dimensions come from `PageSetup::custom_width_mm` /
 /// `custom_height_mm`. Each variant has an explicit `#[serde(rename)]` for
@@ -42,13 +64,13 @@ impl PageSize {
     /// provided `custom_width` / `custom_height`; presets ignore them.
     pub fn dimensions_mm(self, custom_width: f32, custom_height: f32) -> (f32, f32) {
         match self {
-            PageSize::A0 => (841.0, 1189.0),
-            PageSize::A1 => (594.0, 841.0),
-            PageSize::A2 => (420.0, 594.0),
-            PageSize::A3 => (297.0, 420.0),
-            PageSize::A4 => (210.0, 297.0),
-            PageSize::A5 => (148.0, 210.0),
-            PageSize::A6 => (105.0, 148.0),
+            PageSize::A0 => (A0_WIDTH_MM, A0_HEIGHT_MM),
+            PageSize::A1 => (A1_WIDTH_MM, A1_HEIGHT_MM),
+            PageSize::A2 => (A2_WIDTH_MM, A2_HEIGHT_MM),
+            PageSize::A3 => (A3_WIDTH_MM, A3_HEIGHT_MM),
+            PageSize::A4 => (A4_WIDTH_MM, A4_HEIGHT_MM),
+            PageSize::A5 => (A5_WIDTH_MM, A5_HEIGHT_MM),
+            PageSize::A6 => (A6_WIDTH_MM, A6_HEIGHT_MM),
             PageSize::Custom => (custom_width, custom_height),
         }
     }
@@ -90,11 +112,11 @@ fn default_page_size() -> PageSize {
 }
 
 fn default_custom_width() -> f32 {
-    210.0
+    PAGE_DEFAULT_CUSTOM_WIDTH_MM
 }
 
 fn default_custom_height() -> f32 {
-    297.0
+    PAGE_DEFAULT_CUSTOM_HEIGHT_MM
 }
 
 impl Default for PageSetup {
@@ -103,8 +125,8 @@ impl Default for PageSetup {
             page_size: default_page_size(),
             custom_width_mm: default_custom_width(),
             custom_height_mm: default_custom_height(),
-            page_offset_x_mm: 0.0,
-            page_offset_y_mm: 0.0,
+            page_offset_x_mm: PAGE_DEFAULT_OFFSET_X_MM,
+            page_offset_y_mm: PAGE_DEFAULT_OFFSET_Y_MM,
         }
     }
 }
@@ -153,13 +175,34 @@ mod tests {
 
     #[test]
     fn preset_dimensions_match_iso_216() {
-        assert_eq!(PageSize::A0.dimensions_mm(0.0, 0.0), (841.0, 1189.0));
-        assert_eq!(PageSize::A1.dimensions_mm(0.0, 0.0), (594.0, 841.0));
-        assert_eq!(PageSize::A2.dimensions_mm(0.0, 0.0), (420.0, 594.0));
-        assert_eq!(PageSize::A3.dimensions_mm(0.0, 0.0), (297.0, 420.0));
-        assert_eq!(PageSize::A4.dimensions_mm(0.0, 0.0), (210.0, 297.0));
-        assert_eq!(PageSize::A5.dimensions_mm(0.0, 0.0), (148.0, 210.0));
-        assert_eq!(PageSize::A6.dimensions_mm(0.0, 0.0), (105.0, 148.0));
+        assert_eq!(
+            PageSize::A0.dimensions_mm(0.0, 0.0),
+            (A0_WIDTH_MM, A0_HEIGHT_MM)
+        );
+        assert_eq!(
+            PageSize::A1.dimensions_mm(0.0, 0.0),
+            (A1_WIDTH_MM, A1_HEIGHT_MM)
+        );
+        assert_eq!(
+            PageSize::A2.dimensions_mm(0.0, 0.0),
+            (A2_WIDTH_MM, A2_HEIGHT_MM)
+        );
+        assert_eq!(
+            PageSize::A3.dimensions_mm(0.0, 0.0),
+            (A3_WIDTH_MM, A3_HEIGHT_MM)
+        );
+        assert_eq!(
+            PageSize::A4.dimensions_mm(0.0, 0.0),
+            (A4_WIDTH_MM, A4_HEIGHT_MM)
+        );
+        assert_eq!(
+            PageSize::A5.dimensions_mm(0.0, 0.0),
+            (A5_WIDTH_MM, A5_HEIGHT_MM)
+        );
+        assert_eq!(
+            PageSize::A6.dimensions_mm(0.0, 0.0),
+            (A6_WIDTH_MM, A6_HEIGHT_MM)
+        );
     }
 
     #[test]
@@ -171,10 +214,10 @@ mod tests {
     fn defaults_to_a4() {
         let setup = PageSetup::default();
         assert_eq!(setup.page_size, PageSize::A4);
-        assert_eq!(setup.custom_width_mm, 210.0);
-        assert_eq!(setup.custom_height_mm, 297.0);
-        assert_eq!(setup.page_offset_x_mm, 0.0);
-        assert_eq!(setup.page_offset_y_mm, 0.0);
+        assert_eq!(setup.custom_width_mm, PAGE_DEFAULT_CUSTOM_WIDTH_MM);
+        assert_eq!(setup.custom_height_mm, PAGE_DEFAULT_CUSTOM_HEIGHT_MM);
+        assert_eq!(setup.page_offset_x_mm, PAGE_DEFAULT_OFFSET_X_MM);
+        assert_eq!(setup.page_offset_y_mm, PAGE_DEFAULT_OFFSET_Y_MM);
     }
 
     #[test]
@@ -189,9 +232,9 @@ mod tests {
         )
         .unwrap();
         assert_eq!(setup.page_size, PageSize::A4);
-        assert_eq!(setup.custom_width_mm, 210.0);
-        assert_eq!(setup.custom_height_mm, 297.0);
-        assert_eq!(setup.page_offset_x_mm, 0.0);
-        assert_eq!(setup.page_offset_y_mm, 0.0);
+        assert_eq!(setup.custom_width_mm, PAGE_DEFAULT_CUSTOM_WIDTH_MM);
+        assert_eq!(setup.custom_height_mm, PAGE_DEFAULT_CUSTOM_HEIGHT_MM);
+        assert_eq!(setup.page_offset_x_mm, PAGE_DEFAULT_OFFSET_X_MM);
+        assert_eq!(setup.page_offset_y_mm, PAGE_DEFAULT_OFFSET_Y_MM);
     }
 }

@@ -67,6 +67,7 @@
 				"flattenTolerance": "Flatten tolerance (mm)",
 				"gcodeCoordPrecision": "GCode coordinate precision (decimals)",
 				"defaultText": "Default text",
+				"defaultFontFamily": "Default font family",
 				"defaultFontSizeMm": "Default font size (mm)",
 				"cloneOffsetMm": "Clone offset (mm)",
 				"embedThumbnail": "Embed thumbnail in GCode",

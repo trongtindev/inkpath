@@ -42,6 +42,7 @@ const mockSettings: AppSettings = {
 		flattenToleranceMm: 0.1,
 		gcodeCoordPrecision: 3,
 		defaultText: "InkPath",
+		defaultFontFamily: "Arial",
 		defaultFontSizeMm: 10,
 		cloneOffsetMm: 5,
 		embedThumbnail: false,

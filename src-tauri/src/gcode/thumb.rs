@@ -16,6 +16,7 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::codecs::png::PngEncoder;
 use image::{ImageBuffer, ImageEncoder, Rgba, RgbaImage};
+use serde::Serialize;
 
 use crate::error::AppError;
 
@@ -32,10 +33,10 @@ const THUMBNAIL_PADDING_PX: f64 = 8.0;
 
 /// Minimum thumbnail edge size in pixels — guards against a user setting
 /// it to 0 or 1, which would produce a useless or degenerate image.
-const THUMBNAIL_MIN_SIZE_PX: u32 = 16;
+pub const THUMBNAIL_MIN_SIZE_PX: u32 = 16;
 /// Maximum thumbnail edge size in pixels — caps memory/size for the
 /// embedded base64 block.
-const THUMBNAIL_MAX_SIZE_PX: u32 = 1024;
+pub const THUMBNAIL_MAX_SIZE_PX: u32 = 1024;
 
 /// White background pixel (RGBA).
 const BG_PIXEL: Rgba<u8> = Rgba([255, 255, 255, 255]);
@@ -45,6 +46,25 @@ const FG_PIXEL: Rgba<u8> = Rgba([0, 0, 0, 255]);
 /// Clamps the thumbnail edge size to the allowed range.
 pub fn clamp_size(size: u32) -> u32 {
     size.clamp(THUMBNAIL_MIN_SIZE_PX, THUMBNAIL_MAX_SIZE_PX)
+}
+
+/// Min/max bounds for the thumbnail edge size, exposed to the frontend
+/// via the `thumbnail_bounds` command so the settings dialog's input
+/// validation stays in sync with the backend's clamping range. Same
+/// "expose values via a real command" pattern as `machine_options`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThumbnailBounds {
+    pub min_size_px: u32,
+    pub max_size_px: u32,
+}
+
+#[tauri::command]
+pub fn thumbnail_bounds() -> ThumbnailBounds {
+    ThumbnailBounds {
+        min_size_px: THUMBNAIL_MIN_SIZE_PX,
+        max_size_px: THUMBNAIL_MAX_SIZE_PX,
+    }
 }
 
 /// Renders the given flattened paths (in bed-mm coordinates) to a PNG
@@ -289,6 +309,13 @@ mod tests {
         assert_eq!(clamp_size(1), THUMBNAIL_MIN_SIZE_PX);
         assert_eq!(clamp_size(5000), THUMBNAIL_MAX_SIZE_PX);
         assert_eq!(clamp_size(220), 220);
+    }
+
+    #[test]
+    fn thumbnail_bounds_matches_constants() {
+        let bounds = thumbnail_bounds();
+        assert_eq!(bounds.min_size_px, THUMBNAIL_MIN_SIZE_PX);
+        assert_eq!(bounds.max_size_px, THUMBNAIL_MAX_SIZE_PX);
     }
 
     #[test]

@@ -8,12 +8,23 @@ use crate::error::{AppError, ErrorCode};
 
 const HISTORY_CAP: usize = 100;
 
+/// Default rotation in degrees for new objects.
+pub const DEFAULT_ROTATION_DEG: f32 = 0.0;
+/// Default pen ID for new objects.
+pub const DEFAULT_PEN_ID: u32 = 0;
+/// Default fill toggle for new objects.
+pub const DEFAULT_FILL: bool = true;
+/// Default hatch angle in degrees for new objects.
+pub const DEFAULT_HATCH_ANGLE_DEG: f32 = 45.0;
+/// Default is_deleted flag for new objects.
+pub const DEFAULT_IS_DELETED: bool = false;
+
 fn default_true() -> bool {
-    true
+    DEFAULT_FILL
 }
 
 fn default_hatch_angle_deg() -> f32 {
-    45.0
+    DEFAULT_HATCH_ANGLE_DEG
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -164,11 +175,11 @@ impl DocumentState {
             id,
             x_mm,
             y_mm,
-            rotation_deg: 0.0,
-            pen_id: 0,
-            fill: true,
-            hatch_angle_deg: 45.0,
-            is_deleted: false,
+            rotation_deg: DEFAULT_ROTATION_DEG,
+            pen_id: DEFAULT_PEN_ID,
+            fill: DEFAULT_FILL,
+            hatch_angle_deg: DEFAULT_HATCH_ANGLE_DEG,
+            is_deleted: DEFAULT_IS_DELETED,
             kind: ObjectKind::Text {
                 content,
                 font_family,
@@ -507,10 +518,10 @@ mod tests {
         let obj = &snap.objects[0];
         assert_eq!(obj.x_mm, 10.0);
         assert_eq!(obj.y_mm, 20.0);
-        assert_eq!(obj.rotation_deg, 0.0);
-        assert_eq!(obj.pen_id, 0);
+        assert_eq!(obj.rotation_deg, DEFAULT_ROTATION_DEG);
+        assert_eq!(obj.pen_id, DEFAULT_PEN_ID);
         assert!(obj.fill);
-        assert_eq!(obj.hatch_angle_deg, 45.0);
+        assert_eq!(obj.hatch_angle_deg, DEFAULT_HATCH_ANGLE_DEG);
         assert!(!obj.is_deleted);
         match &obj.kind {
             ObjectKind::Text {

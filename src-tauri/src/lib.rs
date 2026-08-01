@@ -54,6 +54,7 @@ pub fn run() {
             gcode::export_gcode,
             gcode::vectorize::get_text_outlines,
             gcode::font::list_fonts,
+            gcode::thumb::thumbnail_bounds,
             overlay::overlay_error_codes,
             overlay::read_image_file,
         ])

@@ -116,6 +116,29 @@ pub const DRAW_VELOCITY_DEFAULT_MM_S: f64 = 30.0;
 /// Default acceleration in mm/s^2.
 pub const ACCELERATION_DEFAULT_MM_S2: f64 = 500.0;
 
+// --- PenLiftConfig defaults ---
+pub const PEN_LIFT_DEFAULT_Z_DOWN_MM: f64 = 0.0;
+pub const PEN_LIFT_DEFAULT_Z_UP_MM: f64 = 5.0;
+pub const PEN_LIFT_DEFAULT_Z_OFFSET_MM: f64 = 0.0;
+pub const PEN_LIFT_DEFAULT_SERVO_PIN: u32 = 0;
+pub const PEN_LIFT_DEFAULT_SERVO_DOWN_ANGLE: f64 = 90.0;
+pub const PEN_LIFT_DEFAULT_SERVO_UP_ANGLE: f64 = 0.0;
+
+// --- PenConfig defaults ---
+pub const PEN_DEFAULT_NIB_SIZE_MM: f64 = 0.5;
+
+// --- MachineSettings output defaults ---
+/// Default text content for new text objects.
+pub const DEFAULT_TEXT: &str = "Text";
+/// Default font family for new text objects.
+pub const DEFAULT_FONT_FAMILY: &str = "Arial";
+/// Default font size in mm for new text objects.
+pub const DEFAULT_FONT_SIZE_MM: f64 = 10.0;
+/// Default clone offset in mm.
+pub const DEFAULT_CLONE_OFFSET_MM: f64 = 10.0;
+/// Default thumbnail embedding toggle.
+pub const DEFAULT_EMBED_THUMBNAIL: bool = true;
+
 /// Pen-lift mechanism configuration. Owns the pen up/down *content* — the
 /// `FirmwareGcodeProfile` trait owns the *syntax* (servo command format per
 /// firmware). ZAxis is the default and works on any GCode firmware out of the
@@ -140,12 +163,12 @@ impl Default for PenLiftConfig {
     fn default() -> Self {
         Self {
             kind: PenLiftKind::ZAxis,
-            z_down_mm: 0.0,
-            z_up_mm: 5.0,
-            z_offset_mm: 0.0,
-            servo_pin: 0,
-            servo_down_angle: 90.0,
-            servo_up_angle: 0.0,
+            z_down_mm: PEN_LIFT_DEFAULT_Z_DOWN_MM,
+            z_up_mm: PEN_LIFT_DEFAULT_Z_UP_MM,
+            z_offset_mm: PEN_LIFT_DEFAULT_Z_OFFSET_MM,
+            servo_pin: PEN_LIFT_DEFAULT_SERVO_PIN,
+            servo_down_angle: PEN_LIFT_DEFAULT_SERVO_DOWN_ANGLE,
+            servo_up_angle: PEN_LIFT_DEFAULT_SERVO_UP_ANGLE,
         }
     }
 }
@@ -161,7 +184,9 @@ pub struct PenConfig {
 
 impl Default for PenConfig {
     fn default() -> Self {
-        Self { nib_size_mm: 0.5 }
+        Self {
+            nib_size_mm: PEN_DEFAULT_NIB_SIZE_MM,
+        }
     }
 }
 
@@ -184,6 +209,7 @@ pub struct MachineSettings {
     pub flatten_tolerance_mm: f64,
     pub gcode_coord_precision: usize,
     pub default_text: String,
+    pub default_font_family: String,
     pub default_font_size_mm: f64,
     pub clone_offset_mm: f64,
     /// Whether to embed a base64-encoded PNG thumbnail in the GCode
@@ -212,10 +238,11 @@ impl Default for MachineSettings {
             pen: PenConfig::default(),
             flatten_tolerance_mm: FLATTEN_DEFAULT_TOLERANCE_MM,
             gcode_coord_precision: GCODE_COORD_PRECISION_DEFAULT,
-            default_text: "Text".to_string(),
-            default_font_size_mm: 10.0,
-            clone_offset_mm: 10.0,
-            embed_thumbnail: true,
+            default_text: DEFAULT_TEXT.to_string(),
+            default_font_family: DEFAULT_FONT_FAMILY.to_string(),
+            default_font_size_mm: DEFAULT_FONT_SIZE_MM,
+            clone_offset_mm: DEFAULT_CLONE_OFFSET_MM,
+            embed_thumbnail: DEFAULT_EMBED_THUMBNAIL,
             thumbnail_size_px: THUMBNAIL_DEFAULT_SIZE_PX,
         }
     }

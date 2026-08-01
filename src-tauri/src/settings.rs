@@ -338,15 +338,43 @@ mod tests {
             settings.machine.pen_lift.kind,
             crate::machine::PenLiftKind::ZAxis
         );
-        assert_eq!(settings.machine.pen_lift.z_down_mm, 0.0);
-        assert_eq!(settings.machine.pen_lift.z_up_mm, 5.0);
-        assert_eq!(settings.machine.pen_lift.z_offset_mm, 0.0);
-        assert_eq!(settings.machine.pen.nib_size_mm, 0.5);
-        assert_eq!(settings.machine.flatten_tolerance_mm, 0.05);
-        assert_eq!(settings.machine.gcode_coord_precision, 3);
-        assert_eq!(settings.machine.default_text, "Text");
-        assert_eq!(settings.machine.default_font_size_mm, 10.0);
-        assert_eq!(settings.machine.clone_offset_mm, 10.0);
+        assert_eq!(
+            settings.machine.pen_lift.z_down_mm,
+            crate::machine::PEN_LIFT_DEFAULT_Z_DOWN_MM
+        );
+        assert_eq!(
+            settings.machine.pen_lift.z_up_mm,
+            crate::machine::PEN_LIFT_DEFAULT_Z_UP_MM
+        );
+        assert_eq!(
+            settings.machine.pen_lift.z_offset_mm,
+            crate::machine::PEN_LIFT_DEFAULT_Z_OFFSET_MM
+        );
+        assert_eq!(
+            settings.machine.pen.nib_size_mm,
+            crate::machine::PEN_DEFAULT_NIB_SIZE_MM
+        );
+        assert_eq!(
+            settings.machine.flatten_tolerance_mm,
+            crate::machine::FLATTEN_DEFAULT_TOLERANCE_MM
+        );
+        assert_eq!(
+            settings.machine.gcode_coord_precision,
+            crate::machine::GCODE_COORD_PRECISION_DEFAULT
+        );
+        assert_eq!(settings.machine.default_text, crate::machine::DEFAULT_TEXT);
+        assert_eq!(
+            settings.machine.default_font_family,
+            crate::machine::DEFAULT_FONT_FAMILY
+        );
+        assert_eq!(
+            settings.machine.default_font_size_mm,
+            crate::machine::DEFAULT_FONT_SIZE_MM
+        );
+        assert_eq!(
+            settings.machine.clone_offset_mm,
+            crate::machine::DEFAULT_CLONE_OFFSET_MM
+        );
         assert!(settings.machine.embed_thumbnail);
         assert_eq!(
             settings.machine.thumbnail_size_px,

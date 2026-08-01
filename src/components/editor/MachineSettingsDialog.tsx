@@ -22,6 +22,8 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { thumbnailBounds } from "@/generated/commands";
+import type { ThumbnailBounds } from "@/generated/types";
 import { translateKey } from "@/lib/i18n";
 import {
 	GCODE_MACRO_HOOK_FIELDS,
@@ -58,12 +60,19 @@ export function MachineSettingsDialog() {
 	const { originCorners, firmwares, penLifts } = useMachineOptions();
 
 	const [formState, setFormState] = useState<MachineSettings>(settings);
+	const [thumbBounds, setThumbBounds] = useState<ThumbnailBounds | null>(null);
 
 	useEffect(() => {
 		if (isOpen) {
 			setFormState(settings);
 		}
 	}, [isOpen, settings]);
+
+	useEffect(() => {
+		thumbnailBounds()
+			.then(setThumbBounds)
+			.catch(() => {});
+	}, []);
 
 	function handleSubmit(event: FormEvent) {
 		event.preventDefault();
@@ -553,6 +562,21 @@ export function MachineSettingsDialog() {
 									/>
 								</div>
 								<div className="grid gap-2">
+									<Label htmlFor="default-font-family">
+										{t("machine.dialog.output.defaultFontFamily")}
+									</Label>
+									<Input
+										id="default-font-family"
+										value={formState.defaultFontFamily}
+										onChange={(event) =>
+											setFormState((prev) => ({
+												...prev,
+												defaultFontFamily: event.target.value,
+											}))
+										}
+									/>
+								</div>
+								<div className="grid gap-2">
 									<Label htmlFor="default-font-size">
 										{t("machine.dialog.output.defaultFontSizeMm")}
 									</Label>
@@ -614,8 +638,8 @@ export function MachineSettingsDialog() {
 										<Input
 											id="thumbnail-size"
 											type="number"
-											min={16}
-											max={1024}
+											min={thumbBounds?.minSizePx}
+											max={thumbBounds?.maxSizePx}
 											value={formState.thumbnailSizePx}
 											onChange={(event) =>
 												setFormState((prev) => ({
