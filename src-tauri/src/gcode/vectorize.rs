@@ -248,3 +248,24 @@ pub fn get_text_outlines(
     };
     Ok(outlines.iter().map(bezpath_to_svg_path).collect())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn load_db() -> Database {
+        let mut db = Database::new();
+        db.load_system_fonts();
+        db
+    }
+
+    #[test]
+    fn vietnamese_text_does_not_crash() {
+        let db = load_db();
+        let cases = ["Xin chào", "Tiếng Việt", "Đà Nẵng", "ăâêôơưđ"];
+        for content in cases {
+            let result = text_to_outlines(content, "Arial", 10.0, &db, 0.0, 0.0);
+            let _ = result.expect(&format!("Vietnamese text should not error: {content}"));
+        }
+    }
+}

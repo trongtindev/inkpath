@@ -39,6 +39,22 @@ pub fn hatch_fill(
     angle_deg: f32,
     tolerance_mm: f64,
 ) -> Vec<FlattenedPath> {
+    // Skip empty or degenerate paths (e.g. combining marks / .notdef glyphs
+    // with no outline). lyon panics on such input: `build() called before
+    // end()` for a move-only path, and `unwrap()` on `None` for an empty one.
+    let has_segment = outline.iter().any(|el| {
+        matches!(
+            el,
+            kurbo::PathEl::LineTo(_)
+                | kurbo::PathEl::QuadTo(..)
+                | kurbo::PathEl::CurveTo(..)
+                | kurbo::PathEl::ClosePath
+        )
+    });
+    if !has_segment {
+        return Vec::new();
+    }
+
     let lyon_path = kurbo_to_lyon(outline);
     let mut segments: Vec<FlattenedPath> = Vec::new();
     let mut hatcher = Hatcher::new();
@@ -98,4 +114,24 @@ fn sort_segments_nn(segments: &mut Vec<FlattenedPath>) {
         out.push(seg);
     }
     *segments = out;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hatch_fill_empty_path_does_not_crash() {
+        let empty = BezPath::new();
+        let result = hatch_fill(&empty, 0.5, 0.0, 0.01);
+        assert!(result.is_empty(), "empty path should produce no segments");
+    }
+
+    #[test]
+    fn hatch_fill_move_only_path_does_not_crash() {
+        let mut path = BezPath::new();
+        path.move_to((0.0, 0.0));
+        let result = hatch_fill(&path, 0.5, 0.0, 0.01);
+        assert!(result.is_empty());
+    }
 }
