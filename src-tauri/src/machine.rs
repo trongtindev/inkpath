@@ -195,7 +195,7 @@ pub struct MachineSettings {
     pub default_font_size_mm: f64,
     pub clone_offset_mm: f64,
     /// Whether to embed a base64-encoded PNG thumbnail in the GCode
-    /// header. Mainsail/Fluidd read the `; THUMBNAIL BEGIN` block to
+    /// header. Mainsail/Fluidd read the `; thumbnail begin` block to
     /// show a preview in their job list. Disabled for controllers that
     /// don't support it or when the user prefers a smaller file.
     pub embed_thumbnail: bool,

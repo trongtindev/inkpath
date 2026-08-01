@@ -1,11 +1,12 @@
 //! Thumbnail embedding for GCode files.
 //!
 //! Renders the document's flattened paths to a PNG image, base64-encodes
-//! it, and wraps it in the `; THUMBNAIL BEGIN`/`; THUMBNAIL END` block
-//! that Mainsail, Fluidd, and other Klipper frontends read to display a
-//! preview in their job list. The format matches the PrusaSlicer/Orca
-//! Slicer convention: uppercase markers, 78-char base64 line width, `; `
-//! prefix on every line.
+//! it, and wraps it in the `; thumbnail begin`/`; thumbnail end` block
+//! that Moonraker/Mainsail, Fluidd, and other Klipper frontends read to
+//! display a preview in their job list. The format matches what
+//! Moonraker's metadata parser expects: lowercase markers, three
+//! integers on the begin line (width, height, base64 data length),
+//! 78-char base64 line width, `; ` prefix on every line.
 //!
 //! This module owns thumbnail rendering and encoding — the core pipeline
 //! (`format.rs`) stays kind-agnostic and never branches on thumbnail
@@ -48,7 +49,7 @@ pub fn clamp_size(size: u32) -> u32 {
 
 /// Renders the given flattened paths (in bed-mm coordinates) to a PNG
 /// thumbnail, base64-encodes it, and wraps it in a Mainsail-compatible
-/// `; THUMBNAIL BEGIN` block. Returns an empty string when there are no
+/// `; thumbnail begin` block. Returns an empty string when there are no
 /// paths (nothing to preview).
 ///
 /// `size` is the square edge in pixels; it's clamped to
@@ -181,16 +182,23 @@ fn draw_line_segment(img: &mut RgbaImage, x0: i32, y0: i32, x1: i32, y1: i32) {
     }
 }
 
-/// Formats the base64-encoded PNG as a `; THUMBNAIL BEGIN` block.
+/// Formats the base64-encoded PNG as a `; thumbnail begin` block.
+///
+/// Format matches Moonraker's metadata parser: lowercase markers, three
+/// integers on the begin line (width, height, base64 data length), `; `
+/// prefix on every line, 78-char base64 line width.
 fn format_block(b64: &str, width: u32, height: u32) -> String {
     let mut out = String::new();
-    out.push_str(&format!("; THUMBNAIL BEGIN {} {}\n", width, height));
+    out.push_str(&format!(
+        "; thumbnail begin {} {} {}\n",
+        width, height, b64.len()
+    ));
     for chunk in b64.as_bytes().chunks(BASE64_LINE_WIDTH) {
         out.push_str("; ");
         out.push_str(std::str::from_utf8(chunk).unwrap_or(""));
         out.push('\n');
     }
-    out.push_str("; THUMBNAIL END\n");
+    out.push_str("; thumbnail end\n");
     out
 }
 
@@ -210,8 +218,8 @@ mod tests {
             points: vec![(0.0, 0.0), (10.0, 10.0)],
         };
         let result = generate_thumbnail_block(&[&path], 64).unwrap();
-        assert!(result.starts_with("; THUMBNAIL BEGIN 64 64\n"));
-        assert!(result.ends_with("; THUMBNAIL END\n"));
+        assert!(result.starts_with("; thumbnail begin 64 64 "));
+        assert!(result.ends_with("; thumbnail end\n"));
     }
 
     #[test]
@@ -228,6 +236,44 @@ mod tests {
     }
 
     #[test]
+    fn begin_line_has_three_integers() {
+        let path = FlattenedPath {
+            points: vec![(0.0, 0.0), (10.0, 10.0)],
+        };
+        let result = generate_thumbnail_block(&[&path], 64).unwrap();
+        let begin_line = result.lines().next().unwrap();
+        let nums: Vec<u32> = begin_line
+            .split_whitespace()
+            .filter_map(|s| s.parse::<u32>().ok())
+            .collect();
+        assert_eq!(nums.len(), 3, "expected 3 integers: width height data_len");
+        assert_eq!(nums[0], 64);
+        assert_eq!(nums[1], 64);
+    }
+
+    #[test]
+    fn declared_data_length_matches_actual() {
+        let path = FlattenedPath {
+            points: vec![(0.0, 0.0), (100.0, 100.0)],
+        };
+        let result = generate_thumbnail_block(&[&path], 128).unwrap();
+        let lines: Vec<&str> = result.lines().collect();
+        let begin_line = lines[0];
+        let nums: Vec<usize> = begin_line
+            .split_whitespace()
+            .filter_map(|s| s.parse::<usize>().ok())
+            .collect();
+        assert_eq!(nums.len(), 3);
+        let declared_len = nums[2];
+        // Extract base64 data: lines[1..len-1], strip "; " prefix
+        let b64_data: String = lines[1..lines.len() - 1]
+            .iter()
+            .map(|l| l.strip_prefix("; ").unwrap_or(l))
+            .collect::<String>();
+        assert_eq!(b64_data.len(), declared_len);
+    }
+
+    #[test]
     fn size_is_clamped() {
         assert_eq!(clamp_size(0), THUMBNAIL_MIN_SIZE_PX);
         assert_eq!(clamp_size(1), THUMBNAIL_MIN_SIZE_PX);
@@ -241,7 +287,7 @@ mod tests {
             points: vec![(5.0, 5.0)],
         };
         let result = generate_thumbnail_block(&[&path], 32).unwrap();
-        assert!(result.contains("; THUMBNAIL BEGIN 32 32"));
+        assert!(result.contains("; thumbnail begin 32 32"));
     }
 
     #[test]
@@ -253,7 +299,7 @@ mod tests {
             points: vec![(0.0, 10.0), (10.0, 10.0)],
         };
         let result = generate_thumbnail_block(&[&p1, &p2], 64).unwrap();
-        assert!(result.contains("; THUMBNAIL BEGIN 64 64"));
-        assert!(result.contains("; THUMBNAIL END"));
+        assert!(result.contains("; thumbnail begin 64 64"));
+        assert!(result.contains("; thumbnail end"));
     }
 }

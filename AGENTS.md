@@ -585,12 +585,14 @@ draw → pen up → ... → job end), and never branches on `ObjectKind` or
 - **`thumb`** (`thumb.rs`) owns thumbnail rendering + encoding: renders
   the document's flattened paths (bed-space, pre-coords-transform) to a
   PNG via the `image` crate, base64-encodes it, and wraps it in the
-  `; THUMBNAIL BEGIN`/`; THUMBNAIL END` block that Mainsail/Fluidd/Orca
-  Slicer read for their job-list preview. `mod.rs` calls it once in the
-  header; failure is non-fatal (logged + skipped, GCode still exports).
-  Gated by `MachineSettings.embed_thumbnail`; size by
-  `thumbnail_size_px` (clamped to `THUMBNAIL_MIN_SIZE_PX`..=
-  `THUMBNAIL_MAX_SIZE_PX`).
+  `; thumbnail begin`/`; thumbnail end` block that Moonraker/Mainsail/
+  Fluidd read for their job-list preview. The format matches Moonraker's
+  metadata parser: lowercase markers, three integers on the begin line
+  (width, height, base64 data length), `; ` prefix on every line, 78-char
+  base64 line width. `mod.rs` calls it once in the header; failure is
+  non-fatal (logged + skipped, GCode still exports). Gated by
+  `MachineSettings.embed_thumbnail`; size by `thumbnail_size_px`
+  (clamped to `THUMBNAIL_MIN_SIZE_PX`..=`THUMBNAIL_MAX_SIZE_PX`).
 
 **Coordinate convention**: axes-point-inward. All coordinates are
 positive within the bed, regardless of `OriginCorner` — `coords.rs`
